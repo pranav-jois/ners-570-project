@@ -56,7 +56,7 @@ def Run_implementation(job, communicator):
     frame.particles.mass = [1] * N_particles
     frame.particles.orientation = [[1, 0, 0, 0]] * N_particles
 
-    with gsd.hoomd.open(name="lattice.gsd", mode="w") as f:
+    with gsd.hoomd.open(name=job.fn("lattice.gsd"), mode="w") as f:
         f.append(frame)
 
 
@@ -113,8 +113,8 @@ def Run_implementation(job, communicator):
     # Run snapshot for initial 
     logger = hoomd.logging.Logger(["particle", "constraint"])
     gsd_oper = hoomd.write.GSD(
-        trigger=hoomd.trigger.Periodic(100),
-        filename=fob.fn("MIPS.gsd"),
+        trigger=hoomd.trigger.Periodic(200),
+        filename=job.fn("MIPS.gsd"),
         logger=logger,
         mode="wb",
         dynamic=["momentum", "property"],
@@ -161,7 +161,23 @@ def Run_implementation(job, communicator):
         gsd_oper.flush()
         print('Simulation timestep: ', sim.timestep )
     print("Simulation run complete.")
-    print("Check GSD file for MIPS.")
+
+    # Save final GSD file.
+    snapshot = sim.state.get_snapshot()
+
+    frame = gsd.hoomd.Frame()
+    frame.particles.N = len(snapshot.particles.position)
+    frame.particles.position = snapshot.particles.position
+    frame.particles.orientation = snapshot.particles.orientation
+    frame.particles.moment_inertia = snapshot.particles.moment_inertia
+    frame.particles.mass = snapshot.particles.mass
+    frame.particles.typeid = snapshot.particles.typeid
+    frame.particles.types = snapshot.particles.types
+    frame.configuration.box = snapshot.configuration.box
+
+    with gsd.hoomd.open(name=job.fn('final_frame.gsd'), mode='w') as f:
+        f.append(frame)
+    print("Saving a final GSD file to check for MIPS.")
 
 
 
