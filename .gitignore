@@ -1,1 +1,2 @@
-hoomd/workspace/*
+hoomd/workspace/
+build/
