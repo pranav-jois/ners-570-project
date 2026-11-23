@@ -1,1 +1,98 @@
-# ners-570-project
+# NERS Project
+
+## Parallel Implementation of Dry Active Matter Simulations
+
+The objective of this project is to simulate 2D dry active matter systems and perform structural analysis on the resulting collective behavior. Systems of active matter consist of a large number of particles which are individually self-driven. Such systems are inherently out of thermal equilibrium and exhibit a wide range of counterintuitive phenomena. Unlike passively driven particles, self-driven particles interacting with each other under purely repulsive potentials can separate into phases, a phenomenon known as **motility-induced phase separation (MIPS)** [[1]](#references).
+
+In this project, we will design and implement a parallel framework to simulate active matter systems interacting under purely repulsive potentials in order to observe MIPS. Furthermore, we will classify the structure of the phase-separated system to gain insight into the effect of various parameters on MIPS.
+
+---
+
+## Interaction Potential
+
+The project focuses on a system of $N$ particles where the interaction between every pair of particles is governed by a purely repulsive potential. A classic purely repulsive soft-particle potential commonly used in molecular dynamics (MD) simulations is the **Weeks–Chandler–Andersen (WCA)** potential [[2]](#references):
+
+```math
+U_{\mathrm{WCA}}(r) =
+\begin{cases}
+    4\epsilon \left[ \left(\dfrac{\sigma}{r}\right)^{12} - \left(\dfrac{\sigma}{r}\right)^{6} \right] + \epsilon, & r \le 2^{1/6}\sigma, \\[8pt]
+    0, & r > 2^{1/6}\sigma,
+\end{cases}
+```
+
+where $r$ is the distance between two particles, $\sigma$ is analogous to the soft-particle radius, and $\epsilon$ is an energy shift such that the potential energy is zero for a pair of particles separated by $r > 2^{1/6}\sigma$.
+
+The force from this potential is its negative gradient:
+
+$$
+\mathbf{F}_{ij} = -\nabla U_{\mathrm{WCA}}(r_{ij})
+= \frac{24\epsilon}{r_{ij}} \left[ 2\left(\frac{\sigma}{r_{ij}}\right)^{12} - \left(\frac{\sigma}{r_{ij}}\right)^{6} \right] \hat{\mathbf{r}}_{ij},
+\qquad r_{ij} \le 2^{1/6}\sigma .
+$$
+
+Because the WCA potential is short-ranged, the computational domain is divided into fixed-size cells. The total force on each particle is computed by considering only contributions from particles in the same cell or in immediately neighboring cells.
+
+---
+
+## Equations of Motion
+
+The particles are modeled as **active Brownian particles (ABPs)** in the overdamped limit, where inertia is neglected and drag balances the applied forces. The only source of randomness is assumed to be the rotational diffusion of each particle's direction of self-propulsion [[3]](#references). The equations of motion for particle $i$ are
+
+$$
+\gamma \frac{\mathrm{d} \mathbf{r}_i}{\mathrm{d} t} = \sum_{j \neq i} \mathbf{F}_{ij} + F_a \hat{\mathbf{n}}_i,
+\qquad \hat{\mathbf{n}}_i = (\cos\theta_i, \sin\theta_i),
+$$
+
+$$
+\frac{\mathrm{d} \theta_i}{\mathrm{d} t} = \sqrt{2 D_r}\, \eta_i(t),
+$$
+
+where
+
+| Symbol | Meaning |
+|---|---|
+| $\gamma$ | drag coefficient |
+| $F_a$ | magnitude of the active force |
+| $D_r$ | rotational diffusion coefficient |
+| $\eta_i(t)$ | Gaussian white noise with zero mean and unit variance |
+
+### Time Integration
+
+These equations are integrated with an **Euler–Maruyama** scheme [[4]](#references). Over a timestep $\delta t$, each particle's position and orientation are updated as
+
+$$
+\mathbf{r}_i^{n+1} = \mathbf{r}_i^{n} + \frac{\delta t}{\gamma} \left( \sum_{j \neq i} \mathbf{F}_{ij}^{n} + F_a \hat{\mathbf{n}}_i^{n} \right),
+$$
+
+$$
+\theta_i^{n+1} = \theta_i^{n} + \sqrt{2 D_r\, \delta t}\; \zeta_i^{n},
+$$
+
+where $\zeta_i^{n}$ is drawn independently from a standard normal distribution at every step.
+
+---
+
+## Structural Analysis
+
+The resulting particle distribution can be analyzed using clustering techniques such as the **two-point correlation function**, which measures the excess probability of finding two points separated by a given distance:
+
+$$
+\xi(\mathbf{r}) = \frac{1}{V} \int \mathrm{d}^3x \, \delta(\mathbf{x})\, \delta(\mathbf{x} + \mathbf{r}),
+$$
+
+where $\delta(\mathbf{x})$ is a unitless measure of overdensity.
+
+---
+
+## Parallelization
+
+With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is handled with **MPI**.
+
+---
+
+## References
+
+1. M. E. Cates and J. Tailleur, "Motility-Induced Phase Separation," *Annu. Rev. Condens. Matter Phys.* **6**, 219–244 (2015).
+2. J. D. Weeks, D. Chandler, and H. C. Andersen, "Role of Repulsive Forces in Determining the Equilibrium Structure of Simple Liquids," *J. Chem. Phys.* **54**, 5237 (1971).
+3. HOOMD-blue documentation, active matter tutorial.
+4. G. Maruyama, "Continuous Markov processes and stochastic equations," *Rend. Circ. Mat. Palermo* **4**, 48–90 (1955).
