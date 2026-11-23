@@ -15,7 +15,7 @@ def Run_implementation(job, communicator):
 
     ## Statepoints
     rho_i = job.cached_statepoint["rho_i"] # particle area density
-    rho_f = job.cached_statepoint["rho_f"] 
+    rho_f = job.cached_statepoint["rho_f"]
     Pe =    job.cached_statepoint["Pe"] #2
     kT =    job.cached_statepoint["kT"]
     dt =    job.cached_statepoint["dt"]
@@ -37,7 +37,7 @@ def Run_implementation(job, communicator):
         spacing / 2,
         spacing / 2,
     ]
-    position_3D = np.hstack([position_2D[:N_particles], 
+    position_3D = np.hstack([position_2D[:N_particles],
                              np.zeros((N_particles, 1))])
 
     frame = gsd.hoomd.Frame()
@@ -64,7 +64,7 @@ def Run_implementation(job, communicator):
     cpu = hoomd.device.CPU()
     sim = hoomd.Simulation(device=cpu, seed=seed)
     state = sim.create_state_from_gsd(filename=job.fn("lattice.gsd"))
-    
+
     print("Adding potentials to simulation.")
 
     ## Add Pair potentials between particles
@@ -94,7 +94,7 @@ def Run_implementation(job, communicator):
     integrator.methods.append(overdamped)
 
     print("Adding Active force.")
-    activity = Pe * D_r * gamma / wca_sigma 
+    activity = Pe * D_r * gamma / wca_sigma
     print("Active force: ", activity, ".")
 
     active = hoomd.md.force.Active(filter=filter_all)
@@ -110,7 +110,7 @@ def Run_implementation(job, communicator):
 
     print("Running equilibration.")
 
-    # Run snapshot for initial 
+    # Run snapshot for initial
     logger = hoomd.logging.Logger(["particle", "constraint"])
     gsd_oper = hoomd.write.GSD(
         trigger=hoomd.trigger.Periodic(200),
@@ -125,9 +125,9 @@ def Run_implementation(job, communicator):
 
     sim.run(equiltime)
     gsd_oper.flush()
-    
+
     print("Finished equilibrating simulation.")
-    
+
     print("Compressing the box.")
 
     # Compress system to final density
@@ -157,7 +157,7 @@ def Run_implementation(job, communicator):
     ## Run simulation to final MIPS state
     print("Beginning the simulation run.")
     while sim.timestep < runtime:
-        sim.run(runtime//10)    
+        sim.run(runtime//10)
         gsd_oper.flush()
         print('Simulation timestep: ', sim.timestep )
     print("Simulation run complete.")

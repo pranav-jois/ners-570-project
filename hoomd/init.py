@@ -20,7 +20,7 @@ gridspec = {
     "Pe":       [20],       # To be used to calculate fA
     "D_r":      [0.1],     # Rotational diffusion coefficient
     "dt":       [0.001],    # Integration timestep
-    "kT":       [0.2],      # Simulation Temperature 
+    "kT":       [0.2],      # Simulation Temperature
     "equiltime":    [10000],  # Time to equilibrate system
     "runtime":      [200000],  # Time to run simulation to achieve MIPS
 }

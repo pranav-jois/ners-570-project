@@ -37,7 +37,7 @@ jobs:
       - name: Configure
         timeout-minutes: 240
         run: |
-          cmake -S ./ -B ./build 
+          cmake -S ./ -B ./build
 
       - name: Build
         run: |
