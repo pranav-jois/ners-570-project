@@ -8,4 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
+# Enable testing with CTest (needed for ctest to find any tests)
+include(CTest)
+enable_testing()
+
 add_subdirectory(MD_sims)
