@@ -21,4 +21,4 @@ namespace md{
             tag.resize(n);
         }
     };
-}
+}  // namespace md

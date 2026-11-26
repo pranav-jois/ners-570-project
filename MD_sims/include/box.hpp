@@ -16,4 +16,4 @@ struct Box{
     void min_vector_pbc(double& dx, double& dy) const;
 };
 
-}
+}  // namespace md
