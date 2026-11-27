@@ -14,7 +14,8 @@ struct SimParams{
     double sigma = 1.0;             // wca sigma
     double epsilon = 1.0;           // wca epsilon
 
-    // read "key = value" from file
+    // read "key = value" from file. '#' indicates comments (which can either
+    // be on their own line or at the end of the line)
     static SimParams from_file(const std::string& path);
 };
 
