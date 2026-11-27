@@ -11,7 +11,7 @@ void wrap_coord(double& x, double L)  {
     // Measures distance from zero-centered box as a multiple of L.
     mult = std::floor((x + 0.5*L) / L);
     x -= L * mult;
-    
+
     // Safeguard against roundoff error.
     if (x >= 0.5 * L) {
         x -= L;
