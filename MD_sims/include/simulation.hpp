@@ -11,7 +11,7 @@ namespace md {
 
 class Simulation {
 
-public: 
+public:
     explicit Simulation(const SimParams& params);
     void run();
 
