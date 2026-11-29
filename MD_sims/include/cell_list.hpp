@@ -1,10 +1,7 @@
 #pragma once
 
-#include <cmath>
-#include <stdexcept>
 #include <vector>
 
-#include "box.hpp"
 #include "particles.hpp"
 
 

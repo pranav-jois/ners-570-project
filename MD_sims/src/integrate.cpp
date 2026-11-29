@@ -2,7 +2,8 @@
 
 namespace md {
 
-void evolve_particles(ParticleData& particles, SimParams& params) {
+void evolve_particles(ParticleData& particles, const Box& box,
+                      const SimParams& params) {
     // TODO: implement integration scheme
 }
 

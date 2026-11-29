@@ -1,7 +1,8 @@
 #pragma once
 
-#include <cstdint>
-#include <string>
+#include "box.hpp"
+#include "params.hpp"
+#include "particles.hpp"
 
 // header which has possible options to initialize particle systems. Not sure
 // what is a good choice here :(

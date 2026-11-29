@@ -2,11 +2,11 @@
 
 #include <vector>
 
-namespace md{
+namespace md {
 
 // Struct that stores all the important particle data
 struct ParticleData {
-    int N;                          // number of particles
+    int N = 0;                      // number of particles
     std::vector<double> x, y;       // x and y arrays with positions
     std::vector<double> theta;      // bearing
     std::vector<double> fx, fy;     // force component arrays

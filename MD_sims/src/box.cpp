@@ -3,7 +3,7 @@
 
 namespace md {
 
-namespace{
+namespace {
 
 void wrap_coord(double& x, double L)  {
     double mult;
@@ -19,7 +19,8 @@ void wrap_coord(double& x, double L)  {
         x += L;
     }
 }
-}
+
+}  // namespace
 
 void Box::wrap(double& x, double& y) const {
     wrap_coord(x, Lx);
@@ -31,4 +32,4 @@ void Box::min_vector_pbc(double& dx, double& dy) const {
     dy -= Ly * std::round(dy / Ly);
 }
 
-}
+}  // namespace md

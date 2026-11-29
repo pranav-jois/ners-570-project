@@ -1,6 +1,7 @@
 // Unit tests for md::Box: construction, wrap, and min_vector_pbc.
 // Returns non-zero on failure so CTest reports it.
 #include <cmath>
+#include <initializer_list>
 #include <iostream>
 #include <limits>
 #include <random>

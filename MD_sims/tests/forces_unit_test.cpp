@@ -7,7 +7,11 @@
 #include <string>
 #include <vector>
 
+#include "box.hpp"
+#include "cell_list.hpp"
 #include "forces.hpp"
+#include "particles.hpp"
+#include "wca.hpp"
 
 static int failures = 0;
 

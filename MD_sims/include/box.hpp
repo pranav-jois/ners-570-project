@@ -3,7 +3,7 @@
 namespace md {
 
 // Periodic 2D box spanning [-Lx/2, Lx/2) x [-Ly/2, Ly/2).
-struct Box{
+struct Box {
     double Lx = 0.0;
     double Ly = 0.0;
 

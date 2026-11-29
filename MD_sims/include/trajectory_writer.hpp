@@ -7,10 +7,11 @@
 
 namespace md {
 
-class WriteTraj {
+class TrajectoryWriter {
 public:
-    explicit WriteTraj(const std::string& filename);
-    void write(const ParticleData& particles, const Box& box, int t);
+    explicit TrajectoryWriter(const std::string& filename);
+    void write(const ParticleData& particles, const Box& box,
+               int step);
 
 private:
     std::ofstream out_;

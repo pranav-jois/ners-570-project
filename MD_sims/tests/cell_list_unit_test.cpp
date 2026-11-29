@@ -2,10 +2,12 @@
 // reports it.
 #include <iostream>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "cell_list.hpp"
+#include "particles.hpp"
 
 static int failures = 0;
 

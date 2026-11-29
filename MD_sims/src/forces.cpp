@@ -1,11 +1,15 @@
 #include "forces.hpp"
+#include "wca.hpp"
+
 #include <cmath>
+#include <stdexcept>
 
 namespace md {
 
 // Neighbor list force summation
-void forces_from_cell_list(ParticleData& particles, Box& box, CellList& cells,
-                           double sigma, double epsilon) {
+void forces_from_cell_list(ParticleData& particles, const Box& box,
+                           const CellList& cells, double sigma,
+                           double epsilon) {
     int nx = cells.nx;
     int ny = cells.ny;
     int i, j;                   // force pairs
@@ -16,6 +20,12 @@ void forces_from_cell_list(ParticleData& particles, Box& box, CellList& cells,
 
     // compute cutoff
     double cutoff = wca_cutoff(sigma);
+
+    // cells narrower than the cutoff would miss interacting pairs
+    if (cells.cutoff < cutoff) {
+        throw std::invalid_argument(
+            "cell list cutoff is smaller than the WCA cutoff");
+    }
 
     for (int cy = 0; cy < ny; cy++) {
         for (int cx = 0; cx < nx; cx++) {
@@ -75,7 +85,7 @@ void forces_from_cell_list(ParticleData& particles, Box& box, CellList& cells,
 }
 
 // Naive O(N^2) force summation
-void forces_naive(ParticleData& particles, Box& box,
+void forces_naive(ParticleData& particles, const Box& box,
                   double sigma, double epsilon) {
 
     double fx, fy;

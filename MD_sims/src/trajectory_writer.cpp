@@ -1,19 +1,18 @@
-#include "writetraj.hpp"
-#include "particles.hpp"
-#include "box.hpp"
-#include <string>
-#include <fstream>
+#include "trajectory_writer.hpp"
+
 #include <stdexcept>
 
 namespace md {
 
-WriteTraj::WriteTraj(const std::string& filename) : out_(filename) {
+TrajectoryWriter::TrajectoryWriter(const std::string& filename)
+    : out_(filename) {
     if (!out_) throw std::runtime_error("cannot open output file: " + filename);
 }
 
-void WriteTraj::write(const ParticleData& particles, const Box& box, int t) {
+void TrajectoryWriter::write(const ParticleData& particles, const Box& box,
+                             int step) {
     out_ << "ITEM: TIMESTEP\n";
-    out_ << t << '\n';
+    out_ << step << '\n';
     out_ << "ITEM: NUMBER OF ATOMS\n";
     out_ << particles.N << '\n';
     out_ << "ITEM: BOX BOUNDS pp pp pp\n";
@@ -25,6 +24,9 @@ void WriteTraj::write(const ParticleData& particles, const Box& box, int t) {
         out_ << particles.tag[i] << " 1 " << particles.x[i] << " " <<
         particles.y[i] << " " << "0.0\n";
     }
+
+    // flush so a crashed or cancelled run still leaves complete frames
+    out_.flush();
 }
 
 }  // namespace md

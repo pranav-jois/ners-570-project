@@ -71,8 +71,13 @@ SimParams SimParams::from_file(const std::string& path) {
                 params.sigma = std::stod(val);
             } else if (key == "epsilon") {
                 params.epsilon = std::stod(val);
+            } else if (key == "output_freq") {
+                params.output_freq = std::stoi(val);
+            } else if (key == "output_file") {
+                params.output_file = val;
             } else {
-                throw std::runtime_error(where + ": unknown key '" + key + "'");
+                throw std::runtime_error(where + ": unknown key '" + key +
+                                         "'");
             }
         } catch (const std::invalid_argument&) {
             throw std::runtime_error(where + ": '" + key +
@@ -87,6 +92,11 @@ SimParams SimParams::from_file(const std::string& path) {
     if (params.N <= 0) {
         throw std::runtime_error(path + ": N must be positive, got " +
                                  std::to_string(params.N));
+    }
+    if (params.output_freq <= 0) {
+        throw std::runtime_error(path +
+                                 ": output_freq must be positive, got " +
+                                 std::to_string(params.output_freq));
     }
     if (params.Lx <= 0) {
         throw std::runtime_error(path + ": Lx must be positive, got " +
@@ -109,12 +119,12 @@ SimParams SimParams::from_file(const std::string& path) {
         throw std::runtime_error(path + ": sigma must be positive, got " +
                                  std::to_string(params.sigma));
     }
-    if (params.epsilon <= 0) {
-        throw std::runtime_error(path + ": epsilon must be positive, got " +
+    if (params.epsilon < 0) {
+        throw std::runtime_error(path + ": epsilon cannot be negative, got " +
                                  std::to_string(params.epsilon));
     }
 
     return params;
 }
 
-} // namespace md
+}  // namespace md

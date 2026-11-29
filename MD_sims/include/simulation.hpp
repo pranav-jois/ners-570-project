@@ -1,11 +1,10 @@
 #pragma once
 
-#include <vector>
+#include "box.hpp"
+#include "cell_list.hpp"
 #include "params.hpp"
 #include "particles.hpp"
-#include "box.hpp"
-#include "wca.hpp"
-#include "cell_list.hpp"
+#include "trajectory_writer.hpp"
 
 
 namespace md {
@@ -29,6 +28,7 @@ private:
     Box box_;
     ParticleData particles_;
     CellList cells_;
+    TrajectoryWriter writer_;
 };
 
 }  // namespace md
