@@ -5,6 +5,7 @@
 #include "particles.hpp"
 #include "box.hpp"
 #include "wca.hpp"
+#include "cell_list.hpp"
 
 
 namespace md {
@@ -27,6 +28,7 @@ private:
     SimParams params_;
     Box box_;
     ParticleData particles_;
+    CellList cells_;
 };
 
 }  // namespace md
