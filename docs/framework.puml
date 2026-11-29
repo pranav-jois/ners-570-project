@@ -1,0 +1,80 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+
+class Simulation {
+  - params_ : SimParams
+  - box_ : Box
+  - particles_ : ParticleData
+  - cells_ : CellList
+  - writer_ : TrajectoryWriter
+  + run() : void
+}
+
+class SimParams {
+  + N : int
+  + Lx : double
+  + Ly : double
+  + dt : double
+  + num_timesteps : int
+  + sigma : double
+  + epsilon : double
+  + output_freq : int
+  + output_file : string
+  + {static} from_file(path : string) : SimParams
+}
+
+class Box {
+  + Lx : double
+  + Ly : double
+  + wrap(x : double, y : double) : void
+  + min_vector_pbc(dx : double, dy : double) : void
+}
+
+class ParticleData {
+  + N : int
+  + x : vector<double>
+  + y : vector<double>
+  + theta : vector<double>
+  + fx : vector<double>
+  + fy : vector<double>
+  + tag : vector<int>
+  + resize(n : int) : void
+}
+
+class CellList {
+  + indices : vector<int>
+  + pointers : vector<int>
+  + nx : int
+  + ny : int
+  + cutoff : double
+  + build(particles : ParticleData) : void
+}
+
+class TrajectoryWriter {
+  + write(particles : ParticleData, box : Box, step : int) : void
+}
+
+class "forces.hpp" as forces {
+  + forces_from_cell_list(particles, box, cells, sigma, epsilon)
+  + forces_naive(particles, box, sigma, epsilon)
+}
+
+class "integrate.hpp" as integrate {
+  + evolve_particles(particles, box, params)
+}
+
+class "initialize.hpp" as initialize {
+  + initialize(particles, box, params)
+}
+
+Simulation *-- SimParams
+Simulation *-- Box
+Simulation *-- ParticleData
+Simulation *-- CellList
+Simulation *-- TrajectoryWriter
+
+Simulation ..> forces
+Simulation ..> integrate 
+Simulation ..> initialize 
+@enduml
