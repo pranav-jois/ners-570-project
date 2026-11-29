@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 namespace md {
-    
+
 CellList::CellList(double Lx_, double Ly_, double cutoff_) {
     Lx = Lx_;
     Ly = Ly_;

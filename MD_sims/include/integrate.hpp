@@ -6,7 +6,7 @@
 
 namespace md {
 
-void evolve_particles(ParticleData& particles, const Box& box, 
+void evolve_particles(ParticleData& particles, const Box& box,
                       const SimParams& params);
 
 }  // namespace md
