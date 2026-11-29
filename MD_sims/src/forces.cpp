@@ -1,0 +1,119 @@
+#include "forces.hpp"
+#include <cmath>
+
+namespace md {
+
+// Neighbor list force summation
+void forces_from_cell_list(ParticleData& particles, Box& box, CellList& cells,
+                           double sigma, double epsilon) {
+    int nx = cells.nx;
+    int ny = cells.ny;
+    int i, j;                   // force pairs
+    int idx, wcx, wcy, w_idx;   // temporary search variables
+    double dx, dy, dist_sq, dist;
+    double force;
+    double fx, fy;              // computed forces
+
+    // compute cutoff
+    double cutoff = wca_cutoff(sigma);
+
+    for (int cy = 0; cy < ny; cy++) {
+        for (int cx = 0; cx < nx; cx++) {
+            idx = cx + cy*nx;
+
+            for (int k = cells.pointers[idx]; k < cells.pointers[idx+1]; k++) {
+                // we will add forces to the particle at (x[i], y[i])
+                i = cells.indices[k];
+                fx = 0;
+                fy = 0;
+
+                // sum up force contributions from the eight surrounding boxes
+                // and local box
+                for (int nudge_x = -1; nudge_x < 2; nudge_x++) {
+                    for (int nudge_y = -1; nudge_y < 2; nudge_y++) {
+
+                        // wrapped indices -- written this way because the
+                        // nudges can lead to negative indices
+                        wcx = (cx + nudge_x + nx) % nx;
+                        wcy = (cy + nudge_y + ny) % ny;
+                        w_idx = wcx + wcy*nx;
+
+                        for (int m = cells.pointers[w_idx];
+                            m < cells.pointers[w_idx + 1]; m++) {
+                            j = cells.indices[m];
+                            if (j == i) {
+                                continue;
+                            }
+
+                            dx = particles.x[i] - particles.x[j];
+                            dy = particles.y[i] - particles.y[j];
+                            box.min_vector_pbc(dx, dy);
+                            dist_sq = dx*dx + dy*dy;
+
+                            // cutoff check -- don't know if needed
+                            if (dist_sq > cutoff*cutoff) {
+                                continue;
+                            }
+
+                            dist = std::sqrt(dist_sq);
+                            force = wca_force(dist, sigma, epsilon);
+
+                            // get the force to be in the correct direction
+                            fx += force*dx / dist;
+                            fy += force*dy / dist;
+                        }
+                    }
+                }
+
+                // finally populate the forces for our target particle
+                particles.fx[i] = fx;
+                particles.fy[i] = fy;
+
+            }
+        }
+    }
+}
+
+// Naive O(N^2) force summation
+void forces_naive(ParticleData& particles, Box& box,
+                  double sigma, double epsilon) {
+
+    double fx, fy;
+    double dx, dy, dist_sq, dist, cutoff, force;
+
+    cutoff = wca_cutoff(sigma);
+
+    for (int i = 0; i < particles.N; i++) {
+        fx = 0;
+        fy = 0;
+
+        for (int j = 0; j < particles.N; j++) {
+            if (i == j) {
+                continue;
+            }
+
+            dx = particles.x[i] - particles.x[j];
+            dy = particles.y[i] - particles.y[j];
+            box.min_vector_pbc(dx, dy);
+            dist_sq = dx*dx + dy*dy;
+
+            // cutoff check -- don't know if needed
+            if (dist_sq > cutoff*cutoff) {
+                continue;
+            }
+
+            dist = std::sqrt(dist_sq);
+            force = wca_force(dist, sigma, epsilon);
+
+            // get the force to be in the correct direction
+            fx += force*dx / dist;
+            fy += force*dy / dist;
+
+        }
+
+        particles.fx[i] = fx;
+        particles.fy[i] = fy;
+    }
+}
+
+}  // namespace md

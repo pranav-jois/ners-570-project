@@ -1,6 +1,6 @@
 #include "cell_list.hpp"
-#include "particles.hpp"  
-    
+#include "particles.hpp"
+
 namespace md{
     CellList::CellList(double Lx_, double Ly_, double cutoff_) {
         Lx = Lx_;
@@ -38,9 +38,9 @@ namespace md{
         // make the pointers array a cumulative sum
         for (int i = 0; i < n_cells; i++) {
             pointers[i + 1] += pointers[i];
-        } 
+        }
 
-        // fill in indices array 
+        // fill in indices array
         for (int i = 0; i < particles.N; i++) {
             int cell = particle_cell[i];
             indices[pointers[cell] + local_cell_index[cell]] = i;
