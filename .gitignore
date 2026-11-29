@@ -1,2 +1,5 @@
 hoomd/workspace/
 build/
+
+*.md
+*.pdf
