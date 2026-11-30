@@ -75,6 +75,6 @@ Simulation *-- CellList
 Simulation *-- TrajectoryWriter
 
 Simulation ..> forces
-Simulation ..> integrate 
-Simulation ..> initialize 
+Simulation ..> integrate
+Simulation ..> initialize
 @enduml
