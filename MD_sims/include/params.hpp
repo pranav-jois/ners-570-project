@@ -13,6 +13,7 @@ struct SimParams {
     double sigma = 1.0;             // wca sigma
     double epsilon = 1.0;           // wca epsilon
     int output_freq = 1000;         // trajectory output frequency
+	unsigned long seed = 1;         // random number seed
     std::string output_file = "traj.lammpstrj";  // trajectory output file
 
     // read "key = value" from file. '#' indicates comments (which can either

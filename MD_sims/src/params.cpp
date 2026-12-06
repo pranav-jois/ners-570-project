@@ -75,6 +75,8 @@ SimParams SimParams::from_file(const std::string& path) {
                 params.output_freq = std::stoi(val);
             } else if (key == "output_file") {
                 params.output_file = val;
+			} else if (key == "seed") {
+                params.seed = std::stoul(val);
             } else {
                 throw std::runtime_error(where + ": unknown key '" + key +
                                          "'");
