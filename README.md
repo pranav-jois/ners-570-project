@@ -1,5 +1,13 @@
 # NERS Project
 
+## Compilation and testing:
+`cmake . -B build`
+`cd build`
+`make`
+`ctest --output-on-failure`
+
+---
+
 ## Parallel Implementation of Dry Active Matter Simulations
 
 The objective of this project is to simulate 2D dry active matter systems and perform structural analysis on the resulting collective behavior. Systems of active matter consist of a large number of particles which are individually self-driven. Such systems are inherently out of thermal equilibrium and exhibit a wide range of counterintuitive phenomena. Unlike passively driven particles, self-driven particles interacting with each other under purely repulsive potentials can separate into phases, a phenomenon known as **motility-induced phase separation (MIPS)** [[1]](#references).
