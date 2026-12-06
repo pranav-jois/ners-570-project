@@ -12,6 +12,7 @@ struct SimParams {
     int num_timesteps = 1000;       // number of timesteps
     double sigma = 1.0;             // wca sigma
     double epsilon = 1.0;           // wca epsilon
+	double Pe = 1.0;								// Peclet number (active force strength)
     int output_freq = 1000;         // trajectory output frequency
 	unsigned long seed = 1;         // random number seed
     std::string output_file = "traj.lammpstrj";  // trajectory output file

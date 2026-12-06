@@ -71,6 +71,8 @@ SimParams SimParams::from_file(const std::string& path) {
                 params.sigma = std::stod(val);
             } else if (key == "epsilon") {
                 params.epsilon = std::stod(val);
+            } else if (key == "Pe") {
+                params.Pe = std::stod(val);
             } else if (key == "output_freq") {
                 params.output_freq = std::stoi(val);
             } else if (key == "output_file") {
@@ -124,6 +126,10 @@ SimParams SimParams::from_file(const std::string& path) {
     if (params.epsilon < 0) {
         throw std::runtime_error(path + ": epsilon cannot be negative, got " +
                                  std::to_string(params.epsilon));
+    }
+	if (params.Pe < 0) {
+        throw std::runtime_error(path + ": Pe cannot be negative, got " +
+                                 std::to_string(params.Pe));
     }
 
     return params;

@@ -1,10 +1,8 @@
-hoomd/workspace/
-build/
-
 *.md
 *.pdf
 
 # CMake in-source build output
+build/
 CMakeCache.txt
 CMakeFiles/
 CMakeScripts/
@@ -18,3 +16,7 @@ Makefile
 # compiled executables
 test_*_unit_test
 MD_sims/app/md_sim
+
+# examples
+hoomd/workspace/
+examples/runs/
