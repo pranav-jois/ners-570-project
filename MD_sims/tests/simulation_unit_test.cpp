@@ -4,6 +4,7 @@
 // initialize() and evolve_particles() are still stubs, so these tests check
 // the harness structure, not the physics. They keep working once those are
 // implemented.
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -53,8 +54,7 @@ static void read_frame_headers(const std::string& path,
 static md::SimParams small_params(const std::string& output_file) {
     md::SimParams p;
     p.N = 100;
-    p.Lx = 20.0;
-    p.Ly = 12.0;
+    p.rho = 0.25;   // box side sqrt(100 / 0.25) = 20
     p.output_file = output_file;
     return p;
 }
@@ -62,8 +62,11 @@ static md::SimParams small_params(const std::string& output_file) {
 static void test_setup() {
     const std::string path = "sim_test_setup.lammpstrj";
     const md::Simulation sim(small_params(path));
-    check(sim.get_box().Lx == 20.0 && sim.get_box().Ly == 12.0,
-          "setup: box size comes from the parameters");
+    check(std::abs(sim.get_box().Lx - 20.0) < 1e-12 &&
+              std::abs(sim.get_box().Ly - 20.0) < 1e-12,
+          "setup: box is square with side sqrt(N / rho)");
+    check(std::abs(sim.get_particles().N / sim.get_box().area() - 0.25) < 1e-12,
+          "setup: N / area equals rho");
     std::remove(path.c_str());
 }
 
@@ -108,7 +111,8 @@ static void test_output_timing() {
 
 static void test_box_too_small() {
     md::SimParams p = small_params("sim_test_small.lammpstrj");
-    p.Lx = 2.0;  // under 3 cells of width wca_cutoff(1) = 1.12
+    p.N = 4;
+    p.rho = 1.0;  // L = 2, under 3 cells of width wca_cutoff(1) = 1.12
     bool threw = false;
     try {
         md::Simulation sim(p);

@@ -1,4 +1,5 @@
 // Unit tests for SimParams::from_file. Returns non-zero on failure so CTest reports it.
+#include <cmath>
 #include <cstdio>
 #include <exception>
 #include <fstream>
@@ -39,16 +40,16 @@ static void check_throws(const std::string& path, const std::string& expected_te
 static void test_all_keys() {
     const auto path = write_file("params_test_all.txt",
                                  "N = 400\n"
-                                 "Lx = 20.5\n"
-                                 "Ly = 12\n"
+                                 "rho = 0.25\n"
                                  "dt = 0.005\n"
                                  "num_timesteps = 5000\n"
                                  "sigma = 1.5\n"
                                  "epsilon = 2.0\n");
     const md::SimParams p = md::SimParams::from_file(path);
     check(p.N == 400, "all keys: N");
-    check(p.Lx == 20.5, "all keys: Lx");
-    check(p.Ly == 12.0, "all keys: Ly");
+    check(p.rho == 0.25, "all keys: rho");
+    check(std::abs(p.box_length() - 40.0) < 1e-12,
+          "all keys: box length is sqrt(N / rho)");
     check(p.dt == 0.005, "all keys: dt");
     check(p.num_timesteps == 5000, "all keys: num_timesteps");
     check(p.sigma == 1.5, "all keys: sigma");
@@ -61,7 +62,7 @@ static void test_missing_keys_keep_defaults() {
     const auto path = write_file("params_test_partial.txt", "N = 64\n");
     const md::SimParams p = md::SimParams::from_file(path);
     check(p.N == 64, "partial file: N is read");
-    check(p.Lx == defaults.Lx && p.Ly == defaults.Ly, "partial file: box keeps defaults");
+    check(p.rho == defaults.rho, "partial file: rho keeps default");
     check(p.dt == defaults.dt, "partial file: dt keeps default");
     check(p.num_timesteps == defaults.num_timesteps, "partial file: num_timesteps keeps default");
     check(p.sigma == defaults.sigma && p.epsilon == defaults.epsilon,
@@ -103,14 +104,22 @@ static void test_errors() {
     check_throws("params_test_does_not_exist.txt", "cannot open",
                  "error: missing file");
 
-    const auto unknown = write_file("params_test_unknown.txt", "N = 400\n\nrho = 0.5\n");
-    check_throws(unknown, "unknown key 'rho'", "error: unknown key is named");
+    const auto unknown = write_file("params_test_unknown.txt", "N = 400\n\nLx = 20\n");
+    check_throws(unknown, "unknown key 'Lx'", "error: unknown key is named");
     check_throws(unknown, ":3:", "error: unknown key reports line 3");
     std::remove(unknown.c_str());
 
     const auto no_equals = write_file("params_test_noequals.txt", "N 400\n");
     check_throws(no_equals, "expected 'key = value'", "error: line without '='");
     std::remove(no_equals.c_str());
+
+    const auto zero_rho = write_file("params_test_zerorho.txt", "rho = 0\n");
+    check_throws(zero_rho, "rho must be positive", "error: rho = 0");
+    std::remove(zero_rho.c_str());
+
+    const auto neg_rho = write_file("params_test_negrho.txt", "rho = -0.3\n");
+    check_throws(neg_rho, "rho must be positive", "error: negative rho");
+    std::remove(neg_rho.c_str());
 
     const auto bad_number = write_file("params_test_badnumber.txt", "dt = fast\n");
     check_throws(bad_number, "", "error: value that isn't a number");

@@ -8,8 +8,10 @@ namespace md {
 
 Simulation::Simulation(const SimParams& params)
     : params_(params),
-      box_(params.Lx, params.Ly),
-      cells_(params.Lx, params.Ly, wca_cutoff(params.sigma)),
+      // square box of side L = sqrt(N / rho)
+      box_(params.box_length(), params.box_length()),
+      cells_(params.box_length(), params.box_length(),
+             wca_cutoff(params.sigma)),
       writer_(params.output_file) {
     initialize(particles_, box_, params_);
 }

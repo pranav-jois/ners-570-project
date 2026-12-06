@@ -59,10 +59,8 @@ SimParams SimParams::from_file(const std::string& path) {
         try {
             if (key == "N") {
                 params.N = std::stoi(val);
-            } else if (key == "Lx") {
-                params.Lx = std::stod(val);
-            } else if (key == "Ly") {
-                params.Ly = std::stod(val);
+            } else if (key == "rho") {
+                params.rho = std::stod(val);
             } else if (key == "dt") {
                 params.dt = std::stod(val);
             } else if (key == "num_timesteps") {
@@ -102,13 +100,9 @@ SimParams SimParams::from_file(const std::string& path) {
                                  ": output_freq must be positive, got " +
                                  std::to_string(params.output_freq));
     }
-    if (params.Lx <= 0) {
-        throw std::runtime_error(path + ": Lx must be positive, got " +
-                                 std::to_string(params.Lx));
-    }
-    if (params.Ly <= 0) {
-        throw std::runtime_error(path + ": Ly must be positive, got " +
-                                 std::to_string(params.Ly));
+    if (params.rho <= 0) {
+        throw std::runtime_error(path + ": rho must be positive, got " +
+                                 std::to_string(params.rho));
     }
     if (params.dt <= 0) {
         throw std::runtime_error(path + ": dt must be positive, got " +

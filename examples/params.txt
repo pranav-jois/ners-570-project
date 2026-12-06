@@ -1,10 +1,9 @@
 # Example parameter file for md_sim
-# Run it with:   ./submit_sim.sh params.txt
+# Run it with:   ./submit.sh params.txt
  
 ## System set up
 N  = 1000            # number of particles                         (> 0)
-Lx = 40.0            # box width                                   (> 0)
-Ly = 40.0            # box height                                  (> 0)
+rho = 0.5            # area density N / L^2; box side L = sqrt(N/rho) (> 0)
  
 ## WCA interaction and active force
 sigma   = 1.0        # particle diameter; cutoff is 2^(1/6)*sigma  (> 0)

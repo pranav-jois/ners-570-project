@@ -10,7 +10,7 @@ namespace md {
 
 /*
 N particles on a rectangular grid that fills the box.
-Density set to  rho = N / (Lx * Ly) set by usef-input params.
+The box is set from the user-input density: L = sqrt(N / rho), so N / (Lx * Ly) = rho.
 Give each particle a random fA angle theta in [-pi, pi).
 Grid: nx cols by ny rows,so the spacing is the same in x and y (~ 1/sqrt(rho)).
 

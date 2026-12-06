@@ -24,8 +24,6 @@ static void check_initialize(int N, double Lx, double Ly,
                              const std::string& name) {
     md::SimParams params;
     params.N = N;
-    params.Lx = Lx;
-    params.Ly = Ly;
     const md::Box box(Lx, Ly);
 
     md::ParticleData p;
@@ -88,7 +86,12 @@ int main() {
     check_initialize(100, 20.0, 20.0, "square box, N = 100");
     check_initialize(101, 20.0, 20.0, "N not a perfect square");
     check_initialize(100, 20.0, 12.0, "rectangular box");
-    check_initialize(2500, 67.42, 67.42, "reference case, rho = 0.55");
+    // box built from rho exactly the way Simulation does it
+    md::SimParams ref;
+    ref.N = 2500;
+    ref.rho = 0.55;
+    check_initialize(ref.N, ref.box_length(), ref.box_length(),
+                     "reference case, rho = 0.55");
 
     if (failures == 0) std::cout << "All initialize tests passed.\n";
     return failures == 0 ? 0 : 1;
