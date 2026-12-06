@@ -15,13 +15,13 @@ namespace md {
 
 	void evolve_particles(ParticleData& particles, const Box& box,
                       const SimParams& params) {
-    
+
 	EM_evolve_pos(particles, box, params);
 
 	EM_evolve_ori(particles, box, params);
-	
+
 	//
-	
+
 
 	}
 
