@@ -3,3 +3,18 @@ build/
 
 *.md
 *.pdf
+
+# CMake in-source build output
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+CTestTestfile.cmake
+DartConfiguration.tcl
+Testing/
+Makefile
+*.a
+
+# compiled executables
+test_*_unit_test
+MD_sims/app/md_sim
