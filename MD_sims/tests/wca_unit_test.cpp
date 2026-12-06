@@ -84,6 +84,3 @@ int main() {
   if (failures == 0) std::cout << "All WCA tests passed.\n";
   return failures == 0 ? 0 : 1;
 }
-  
-
-
