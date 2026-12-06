@@ -2,8 +2,11 @@
 
 ## Compilation and testing:
 `cmake . -B build`
+
 `cd build`
+
 `make`
+
 `ctest --output-on-failure`
 
 ---
