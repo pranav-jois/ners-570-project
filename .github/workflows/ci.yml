@@ -37,3 +37,16 @@ jobs:
 
       - name: Test
         run: ctest --test-dir ./build --output-on-failure
+
+      - name: Run example simulation
+        timeout-minutes: 15
+        run: bash examples/submit.sh examples/params.txt ci_example
+
+      - name: Check example output
+        run: bash examples/check_run.sh examples/runs/ci_example
+
+      - name: Show example log on failure
+        if: failure()
+        run: |
+          cat examples/runs/ci_example/run_info.txt || true
+          tail -n 50 examples/runs/ci_example/sim.log || true

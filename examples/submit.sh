@@ -67,6 +67,7 @@ fi
 if [[ ! -x "${EXE}" ]]; then
 	echo "error: md_sim not found in ${BUILD_DIR}"
 	echo "run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --target md_sim -j"
+	exit 1
 fi
 
 ## Set up build directory

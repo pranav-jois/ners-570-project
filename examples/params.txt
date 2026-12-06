@@ -1,20 +1,21 @@
 # Example parameter file for md_sim
 # Run it with:   ./submit.sh params.txt
-
+ 
 ## System set up
 N  = 1000            # number of particles                         (> 0)
 rho = 0.5            # area density N / L^2; box side L = sqrt(N/rho) (> 0)
-
+ 
 ## WCA interaction and active force
 sigma   = 1.0        # particle diameter; cutoff is 2^(1/6)*sigma  (> 0)
 epsilon = 1.0        # interaction strength                        (>= 0)
 Pe 		= 1.0        # Peclet number; 0 = passive particles        (>= 0)
-
+ 
 ## Integration
 dt            = 0.0001   # timestep                                (> 0)
 num_timesteps = 100000   # total number of steps                   (> 0)
 seed          = 12345    # RNG seed (same seed -> same run)
-
+ 
 ## Output
 output_freq = 1000              # write a frame every this many steps (> 0)
 output_file = traj.lammpstrj    # written inside the run directory
+ 
