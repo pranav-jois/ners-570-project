@@ -50,12 +50,14 @@ GsdWriter::GsdWriter(const std::string& path, const std::string& application,
         }
     }
 
-    // name list: one 64-byte, null-terminated entry per name, plus room
+	// name list (GSD 2.x): names packed back to back, each followed by one
+    // '\0', in id order. The unused tail of the block stays zero.
     const std::uint64_t namelist_entries = names_.size() + 16;
     std::vector<char> namelist(namelist_entries * kGsdNameSize, 0);
-    for (std::size_t i = 0; i < names_.size(); i++) {
-        std::memcpy(namelist.data() + i * kGsdNameSize, names_[i].data(),
-                    names_[i].size());
+    std::size_t pos = 0;
+    for (const std::string& n : names_) {
+        std::memcpy(namelist.data() + pos, n.data(), n.size());
+        pos += n.size() + 1;  // the '\0' is already in the zeroed buffer
     }
 
     header_.magic = kGsdMagic;
