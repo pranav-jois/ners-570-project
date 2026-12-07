@@ -499,8 +499,15 @@ def render(frame: Frame, out, color=None, arrows=None, unit_arrows=False,
         else:
             lo = vmin if vmin is not None else (finite.min() if len(finite) else 0.0)
             hi = vmax if vmax is not None else (finite.max() if len(finite) else 1.0)
-            if hi <= lo:      # all the same value: keep the bar readable
-                lo, hi = lo - 0.5 * max(abs(lo), 1e-12), hi + 0.5 * max(abs(hi), 1e-12)
+            # all the same value, up to round-off (|F_a| = hypot(x, y) can
+            # differ by an ulp between particles, and between platforms'
+            # libm): one shade, and keep the bar readable
+            if hi - lo <= 1e-9 * max(abs(lo), abs(hi)):
+                mid = 0.5 * (lo + hi)
+                # the value sits on a colormap bin edge (0.5), so draw every
+                # disk with exactly one value rather than mid +- 1 ulp
+                V = np.where(np.isfinite(V), mid, V)
+                lo, hi = mid - 0.5 * max(abs(mid), 1e-12), mid + 0.5 * max(abs(mid), 1e-12)
             norm = Normalize(lo, hi, clip=True)
         disks.set_array(V)
         disks.set_cmap(cmap)
