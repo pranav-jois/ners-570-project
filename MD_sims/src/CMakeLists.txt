@@ -10,7 +10,7 @@ target_include_directories(MD_sims PUBLIC ${MD_INCLUDE_DIR})
 #Save variable as a global variable (that's what CACHE means) for later use
 set(MD_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE STRING "Include directory for linking MD_sims library")
 
-find_package(OpenMP REQUIRED)
+find_package(OpenMP REQUIRED COMPONENTS CXX)
 
 target_link_libraries(MD_sims
     PUBLIC
