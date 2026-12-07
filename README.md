@@ -34,6 +34,25 @@ The active force magnitude is $F_a = \mathrm{Pe}\, D_r\, \gamma\, \sigma$. Veloc
 
 `test_output_formats_unit_test` runs short simulations at several (Pe, D_r, γ, σ) and checks that every particle in every frame of the GSD and LAMMPS files has $|\mathbf{F}_a| = \mathrm{Pe}\, D_r\, \gamma\, \sigma$ along $(\cos\theta, \sin\theta)$.
 
+### Visualizing a frame
+
+`tools/render_frame.py` draws one frame (or many) from any of the three files as a black-and-white PNG: disks at their real size with periodic images, optionally shaded by a per-particle quantity (greyscale color bar) and/or with an arrow per particle for a vector quantity. It needs `python3` with `numpy` and `matplotlib`.
+
+```
+tools/render_frame.py run/xyz/traj.xyz                                   # positions, last frame
+tools/render_frame.py run/gsd/traj.gsd --step 5000 --color speed --arrows active_force
+tools/render_frame.py run/lammps/traj.lammpstrj --color wca_energy --log --arrows force
+tools/render_frame.py run/gsd/traj.gsd --all --arrows orientation --unit-arrows --out movie/f_{frame:04d}.png
+tools/render_frame.py run/gsd/traj.gsd --list                            # what can be plotted
+```
+
+- Frames: `--frame K` (negative counts from the end; default last), `--step S`, or `--all [--every K]`.
+- `--color`: `speed theta energy wca_energy kinetic_energy virial ...`, a vector name for its magnitude (`force`), or `force_x`/`force_y`. Options: `--log`, `--vmin/--vmax`, `--cmap gray_r|gray`.
+- `--arrows`: `orientation velocity force wca_force active_force momentum`. By default the 95th-percentile arrow is 1.5 diameters long and arrows longer than 3 diameters are capped (the key says how many). Use `--arrow-scale X` for a fixed scale when comparing frames, or `--unit-arrows` to show direction only.
+- Images go to `png/` next to the `xyz/`, `gsd/` and `lammps/` folders unless `--out` is given.
+
+`examples/visualize.sh <run dir>` renders a set of standard images from a run, and `examples/visualize_example.py` shows the same from Python (`Trajectory`, `Frame`, `render`). `test_render_frame` (run by `ctest` when numpy and matplotlib are installed) also reads the GSD file with this separate Python reader and checks it agrees with the LAMMPS and XYZ files.
+
 ---
 
 ## Parallel Implementation of Dry Active Matter Simulations
