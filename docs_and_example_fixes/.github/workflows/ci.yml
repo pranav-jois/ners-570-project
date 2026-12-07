@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+
+jobs:
+  build-and-test:
+    name: Ubuntu 24.04
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show runner info
+        run: |
+          echo "Branch ${{ github.ref }} on ${{ github.repository }}"
+          whoami
+          cat /etc/os-release
+          uname -a
+          lscpu
+
+      - name: Install prereqs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake
+
+      - name: Configure
+        timeout-minutes: 240
+        run: cmake -S ./ -B ./build
+
+      - name: Build
+        run: cmake --build ./build
+
+      - name: Test
+        run: ctest --test-dir ./build --output-on-failure
+
+      - name: Run example simulation
+        timeout-minutes: 15
+        run: bash examples/example_sim.sh examples/params.txt ci_example
+
+      - name: Check example output
+        run: bash examples/check_run.sh examples/runs/ci_example
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install visualization dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy matplotlib
+
+      - name: Run example visualization
+        timeout-minutes: 10
+        working-directory: examples
+        env:
+          MPLBACKEND: Agg   # no display on the runner; render to files only
+        run: python visualize_example.py runs/ci_example
+
+      - name: Upload example run and images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-example-run
+          path: examples/runs/ci_example/
+          if-no-files-found: warn
+
+      - name: Show example log on failure
+        if: failure()
+        run: |
+          cat examples/runs/ci_example/run_info.txt || true
+          tail -n 50 examples/runs/ci_example/ci_example.out || true
