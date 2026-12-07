@@ -10,7 +10,7 @@ struct ParticleData {
     std::vector<double> x, y;       // x and y arrays with positions
     std::vector<double> theta;      // bearing (active force along
                                     // (cos theta, sin theta))
-    std::vector<double> fx, fy;     // WCA (pair) force on each particle
+    std::vector<double> fx_wca, fy_wca; // WCA (pair) force on each particle
     std::vector<double> fax, fay;   // active force F_a * (cos theta, sin theta)
     std::vector<double> vx, vy;     // velocity; overdamped, so
                                     // v = (F_wca + F_active) / gamma
@@ -27,8 +27,8 @@ struct ParticleData {
         x.resize(n);
         y.resize(n);
         theta.resize(n);
-        fx.resize(n);
-        fy.resize(n);
+        fx_wca.resize(n);
+        fy_wca.resize(n);
         fax.resize(n);
         fay.resize(n);
         vx.resize(n);

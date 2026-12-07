@@ -16,7 +16,7 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
     int idx, wcx, wcy, w_idx;   // temporary search variables
     double dx, dy, dist_sq, dist;
     double force;
-    double fx, fy;              // computed forces
+    double fx_wca, fy_wca;      // WCA pair force sums (active force is separate)
     double energy, virial;      // per-particle energy and virial
 
     // compute cutoff
@@ -35,8 +35,8 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
             for (int k = cells.pointers[idx]; k < cells.pointers[idx+1]; k++) {
                 // we will add forces to the particle at (x[i], y[i])
                 i = cells.indices[k];
-                fx = 0;
-                fy = 0;
+                fx_wca = 0;
+                fy_wca = 0;
                 energy = 0;
                 virial = 0;
 
@@ -72,8 +72,8 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
                             force = wca_force(dist, sigma, epsilon);
 
                             // get the force to be in the correct direction
-                            fx += force*dx / dist;
-                            fy += force*dy / dist;
+                            fx_wca += force*dx / dist;
+                            fy_wca += force*dy / dist;
 
                             // each particle of the pair gets half the pair
                             // energy and half of r_ij . F_ij = force*dist
@@ -84,8 +84,8 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
                 }
 
                 // finally populate the forces for our target particle
-                particles.fx[i] = fx;
-                particles.fy[i] = fy;
+                particles.fx_wca[i] = fx_wca;
+                particles.fy_wca[i] = fy_wca;
                 particles.energy[i] = energy;
                 particles.virial[i] = virial;
             }
@@ -97,14 +97,14 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
 void forces_naive(ParticleData& particles, const Box& box,
                   double sigma, double epsilon) {
 
-    double fx, fy, energy, virial;
+    double fx_wca, fy_wca, energy, virial;
     double dx, dy, dist_sq, dist, cutoff, force;
 
     cutoff = wca_cutoff(sigma);
 
     for (int i = 0; i < particles.N; i++) {
-        fx = 0;
-        fy = 0;
+        fx_wca = 0;
+        fy_wca = 0;
         energy = 0;
         virial = 0;
 
@@ -127,14 +127,14 @@ void forces_naive(ParticleData& particles, const Box& box,
             force = wca_force(dist, sigma, epsilon);
 
             // get the force to be in the correct direction
-            fx += force*dx / dist;
-            fy += force*dy / dist;
+            fx_wca += force*dx / dist;
+            fy_wca += force*dy / dist;
             energy += 0.5 * wca_potential(dist, sigma, epsilon);
             virial += 0.5 * force * dist;
         }
 
-        particles.fx[i] = fx;
-        particles.fy[i] = fy;
+        particles.fx_wca[i] = fx_wca;
+        particles.fy_wca[i] = fy_wca;
         particles.energy[i] = energy;
         particles.virial[i] = virial;
     }
@@ -149,8 +149,8 @@ void active_forces(ParticleData& particles, double active_force) {
 
 void overdamped_velocities(ParticleData& particles, double gamma) {
     for (int i = 0; i < particles.N; i++) {
-        particles.vx[i] = (particles.fx[i] + particles.fax[i]) / gamma;
-        particles.vy[i] = (particles.fy[i] + particles.fay[i]) / gamma;
+        particles.vx[i] = (particles.fx_wca[i] + particles.fax[i]) / gamma;
+        particles.vy[i] = (particles.fy_wca[i] + particles.fay[i]) / gamma;
     }
 }
 

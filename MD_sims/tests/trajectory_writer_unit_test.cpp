@@ -67,13 +67,13 @@ static md::ParticleData three_particles() {
     p.x = {-32.15, 0.5, 33.7};
     p.y = {-9.99, 0.0, 5.5};
     p.theta = {0.3, -2.0, 3.0};
-    p.fx = {1.0, -2.0, 1.0};
-    p.fy = {0.5, 0.25, -0.75};
+    p.fx_wca = {1.0, -2.0, 1.0};
+    p.fy_wca = {0.5, 0.25, -0.75};
     for (int i = 0; i < 3; i++) {
         p.fax[i] = 7.0 * std::cos(p.theta[i]);
         p.fay[i] = 7.0 * std::sin(p.theta[i]);
-        p.vx[i] = (p.fx[i] + p.fax[i]) / 3.0;
-        p.vy[i] = (p.fy[i] + p.fay[i]) / 3.0;
+        p.vx[i] = (p.fx_wca[i] + p.fax[i]) / 3.0;
+        p.vy[i] = (p.fy_wca[i] + p.fay[i]) / 3.0;
     }
     p.energy = {0.1, 0.2, 0.3};
     p.virial = {1.1, 1.2, 1.3};
@@ -195,13 +195,13 @@ static void test_lammps() {
         check(near(r.at("px"), o.mass * p.vx[i]) &&
                   near(r.at("py"), o.mass * p.vy[i]),
               "lammps: momentum = m v" + w);
-        check(near(r.at("f_wca_x"), p.fx[i]) && near(r.at("f_wca_y"), p.fy[i]),
+        check(near(r.at("f_wca_x"), p.fx_wca[i]) && near(r.at("f_wca_y"), p.fy_wca[i]),
               "lammps: WCA force" + w);
         check(near(r.at("f_act_x"), p.fax[i]) &&
                   near(r.at("f_act_y"), p.fay[i]) && near(r.at("f_act"), 7.0),
               "lammps: active force" + w);
-        check(near(r.at("fx"), p.fx[i] + p.fax[i]) &&
-                  near(r.at("fy"), p.fy[i] + p.fay[i]),
+        check(near(r.at("fx"), p.fx_wca[i] + p.fax[i]) &&
+                  near(r.at("fy"), p.fy_wca[i] + p.fay[i]),
               "lammps: total force = WCA + active" + w);
         check(near(r.at("pe_wca"), p.energy[i]) && near(r.at("ke"), ke) &&
                   near(r.at("etot"), p.energy[i] + ke),
@@ -309,10 +309,10 @@ static void test_gsd() {
             check(near(fa[3 * row], p.fax[i]) &&
                       near(fa[3 * row + 1], p.fay[i]),
                   "gsd: active force" + w);
-            check(near(fw[3 * row], p.fx[i]) && near(fw[3 * row + 1], p.fy[i]),
+            check(near(fw[3 * row], p.fx_wca[i]) && near(fw[3 * row + 1], p.fy_wca[i]),
                   "gsd: WCA force" + w);
-            check(near(ft[3 * row], p.fx[i] + p.fax[i]) &&
-                      near(ft[3 * row + 1], p.fy[i] + p.fay[i]),
+            check(near(ft[3 * row], p.fx_wca[i] + p.fax[i]) &&
+                      near(ft[3 * row + 1], p.fy_wca[i] + p.fay[i]),
                   "gsd: total force" + w);
             check(near(mom[3 * row], o.mass * p.vx[i]) &&
                       near(mom[3 * row + 1], o.mass * p.vy[i]),

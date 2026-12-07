@@ -7,7 +7,7 @@
 
 namespace md {
 
-// Both WCA routines fill particles.fx/fy (pair force), particles.energy
+// Both WCA routines fill particles.fx_wca/fy_wca (pair force), particles.energy
 // (half of each pair energy) and particles.virial (half of each r_ij . F_ij).
 void forces_from_cell_list(ParticleData& particles, const Box& box,
                            const CellList& cells, double sigma,

@@ -35,14 +35,14 @@ static void test_newtons_third_law(double sigma, double eps) {
   const double tol = 1e-12 * std::max(1.0, F);
 
   check(F > 0.0, "third law: test pair is inside the cutoff");
-  check(std::abs(p.fx[0] + p.fx[1]) <= tol && std::abs(p.fy[0] + p.fy[1]) <= tol,
+  check(std::abs(p.fx_wca[0] + p.fx_wca[1]) <= tol && std::abs(p.fy_wca[0] + p.fy_wca[1]) <= tol,
         "third law: F_01 = -F_10");
-  check(std::abs(std::hypot(p.fx[0], p.fy[0]) - F) <= tol,
+  check(std::abs(std::hypot(p.fx_wca[0], p.fy_wca[0]) - F) <= tol,
         "third law: force magnitude equals wca_force(r)");
   // central force: F_01 parallel to r_01 (2D cross product ~ 0) and pointing away from particle 1 (repulsive)
-  check(std::abs(dx * p.fy[0] - dy * p.fx[0]) <= tol * r,
+  check(std::abs(dx * p.fy_wca[0] - dy * p.fx_wca[0]) <= tol * r,
         "third law: force acts along the line of centers");
-  check(dx * p.fx[0] + dy * p.fy[0] > 0.0, "third law: force on particle 0 is repulsive");
+  check(dx * p.fx_wca[0] + dy * p.fy_wca[0] > 0.0, "third law: force on particle 0 is repulsive");
 }
 
 // Test F = - dU/dr via minimal finite diff example

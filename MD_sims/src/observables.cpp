@@ -16,10 +16,10 @@ Thermo compute_thermo(const ParticleData& particles, const Box& box,
         t.kinetic_energy += 0.5 * mass * v2;
         t.px += mass * particles.vx[i];
         t.py += mass * particles.vy[i];
-        t.net_wca_fx += particles.fx[i];
-        t.net_wca_fy += particles.fy[i];
-        t.net_fx += particles.fx[i] + particles.fax[i];
-        t.net_fy += particles.fy[i] + particles.fay[i];
+        t.net_wca_fx += particles.fx_wca[i];
+        t.net_wca_fy += particles.fy_wca[i];
+        t.net_fx += particles.fx_wca[i] + particles.fax[i];
+        t.net_fy += particles.fy_wca[i] + particles.fay[i];
         t.mean_active_force += std::hypot(particles.fax[i], particles.fay[i]);
         nx += std::cos(particles.theta[i]);
         ny += std::sin(particles.theta[i]);

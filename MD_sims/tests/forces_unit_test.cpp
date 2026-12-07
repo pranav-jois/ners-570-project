@@ -39,15 +39,15 @@ static void test_two_particles() {
     p.y = {0.0, 0.0};
 
     md::forces_naive(p, box, 1.0, 1.0);
-    check(near(p.fx[0], -expected) && near(p.fx[1], expected),
+    check(near(p.fx_wca[0], -expected) && near(p.fx_wca[1], expected),
           "two particles: naive forces are equal, opposite, and repulsive");
-    check(p.fy[0] == 0.0 && p.fy[1] == 0.0,
+    check(p.fy_wca[0] == 0.0 && p.fy_wca[1] == 0.0,
           "two particles: naive forces have no y component");
 
     md::CellList cells(10.0, 10.0, md::wca_cutoff(1.0));
     cells.build(p);
     md::forces_from_cell_list(p, box, cells, 1.0, 1.0);
-    check(near(p.fx[0], -expected) && near(p.fx[1], expected),
+    check(near(p.fx_wca[0], -expected) && near(p.fx_wca[1], expected),
           "two particles: cell-list forces are equal, opposite, and repulsive");
 }
 
@@ -63,13 +63,13 @@ static void test_across_wall() {
     p.y = {0.0, 0.0};
 
     md::forces_naive(p, box, 1.0, 1.0);
-    check(near(p.fx[0], expected) && near(p.fx[1], -expected),
+    check(near(p.fx_wca[0], expected) && near(p.fx_wca[1], -expected),
           "across wall: naive forces act through the periodic boundary");
 
     md::CellList cells(10.0, 10.0, md::wca_cutoff(1.0));
     cells.build(p);
     md::forces_from_cell_list(p, box, cells, 1.0, 1.0);
-    check(near(p.fx[0], expected) && near(p.fx[1], -expected),
+    check(near(p.fx_wca[0], expected) && near(p.fx_wca[1], -expected),
           "across wall: cell-list forces act through the periodic boundary");
 }
 
@@ -84,13 +84,13 @@ static void test_beyond_cutoff() {
     p.y = {0.0, 0.0};
 
     md::forces_naive(p, box, 1.0, 1.0);
-    check(p.fx[0] == 0.0 && p.fx[1] == 0.0,
+    check(p.fx_wca[0] == 0.0 && p.fx_wca[1] == 0.0,
           "beyond cutoff: naive force is zero");
 
     md::CellList cells(10.0, 10.0, md::wca_cutoff(1.0));
     cells.build(p);
     md::forces_from_cell_list(p, box, cells, 1.0, 1.0);
-    check(p.fx[0] == 0.0 && p.fx[1] == 0.0,
+    check(p.fx_wca[0] == 0.0 && p.fx_wca[1] == 0.0,
           "beyond cutoff: cell-list force is zero");
 }
 
@@ -126,7 +126,7 @@ static void compare(double Lx, double Ly, double sigma, double epsilon,
                                  "): ";
 
         md::forces_naive(p, box, sigma, epsilon);
-        const std::vector<double> fx_ref = p.fx, fy_ref = p.fy;
+        const std::vector<double> fx_ref = p.fx_wca, fy_ref = p.fy_wca;
 
         cells.build(p);
         md::forces_from_cell_list(p, box, cells, sigma, epsilon);
@@ -134,12 +134,12 @@ static void compare(double Lx, double Ly, double sigma, double epsilon,
         double max_err = 0.0, max_f = 0.0, sum_fx = 0.0, sum_fy = 0.0;
         int interacting = 0;
         for (int i = 0; i < p.N; i++) {
-            max_err = std::max({max_err, std::abs(p.fx[i] - fx_ref[i]),
-                                std::abs(p.fy[i] - fy_ref[i])});
+            max_err = std::max({max_err, std::abs(p.fx_wca[i] - fx_ref[i]),
+                                std::abs(p.fy_wca[i] - fy_ref[i])});
             max_f = std::max({max_f, std::abs(fx_ref[i]),
                               std::abs(fy_ref[i])});
-            sum_fx += p.fx[i];
-            sum_fy += p.fy[i];
+            sum_fx += p.fx_wca[i];
+            sum_fy += p.fy_wca[i];
             if (fx_ref[i] != 0.0 || fy_ref[i] != 0.0) {
                 interacting++;
             }

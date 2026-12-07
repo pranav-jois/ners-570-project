@@ -207,8 +207,8 @@ void TrajectoryWriter::write_lammps(const ParticleData& p, const Box& box,
                 << ux << ' ' << uy << " 0 " << p.theta[i] << ' '
                 << p.vx[i] << ' ' << p.vy[i] << " 0 "
                 << m * p.vx[i] << ' ' << m * p.vy[i] << " 0 "
-                << p.fx[i] + p.fax[i] << ' ' << p.fy[i] + p.fay[i] << " 0 "
-                << p.fx[i] << ' ' << p.fy[i] << ' '
+                << p.fx_wca[i] + p.fax[i] << ' ' << p.fy_wca[i] + p.fay[i] << " 0 "
+                << p.fx_wca[i] << ' ' << p.fy_wca[i] << ' '
                 << p.fax[i] << ' ' << p.fay[i] << ' '
                 << std::hypot(p.fax[i], p.fay[i]) << ' '
                 << p.energy[i] << ' ' << ke << ' ' << p.energy[i] + ke << ' '
@@ -272,10 +272,10 @@ void TrajectoryWriter::write_gsd(const ParticleData& p, const Box& box,
         theta[row] = p.theta[i];
         momentum[3 * row + 0] = m * p.vx[i];
         momentum[3 * row + 1] = m * p.vy[i];
-        force[3 * row + 0] = p.fx[i] + p.fax[i];
-        force[3 * row + 1] = p.fy[i] + p.fay[i];
-        wca_force[3 * row + 0] = p.fx[i];
-        wca_force[3 * row + 1] = p.fy[i];
+        force[3 * row + 0] = p.fx_wca[i] + p.fax[i];
+        force[3 * row + 1] = p.fy_wca[i] + p.fay[i];
+        wca_force[3 * row + 0] = p.fx_wca[i];
+        wca_force[3 * row + 1] = p.fy_wca[i];
         active_force[3 * row + 0] = p.fax[i];
         active_force[3 * row + 1] = p.fay[i];
         wca_energy[row] = p.energy[i];

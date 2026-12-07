@@ -53,7 +53,7 @@ void Simulation::run() {
 
     for (int step = 1; step <= params_.num_timesteps; step++) {
         // function not implemented here yet. Uses the forces at the current
-        // positions (fx/fy = WCA, fax/fay = active; vx/vy = their sum/gamma)
+        // positions (fx_wca/fy_wca = WCA, fax/fay = active; vx/vy = their sum/gamma)
         evolve_particles(particles_, box_, params_);
 
         // forces at the new positions: used to write this step and to
