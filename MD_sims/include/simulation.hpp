@@ -41,7 +41,7 @@ private:
     ParticleData particles_;
     CellList cells_;
     TrajectoryWriter writer_;
-	std::mt19937_64 rng_;`
+	std::mt19937_64 rng_;
 };
 
 }  // namespace md

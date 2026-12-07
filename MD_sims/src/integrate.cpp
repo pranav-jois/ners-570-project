@@ -1,11 +1,8 @@
-#pragma once
-
+#include <cmath>
 #include <random>
 
-#include "box.hpp"
-#include "params.hpp"
-#include "particles.hpp"
-
+#include "integrate.hpp
+"
 namespace md {
 
 namespace {
