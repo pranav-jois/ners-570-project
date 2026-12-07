@@ -90,9 +90,104 @@ With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N
 
 ---
 
+## Compilation and testing:
+```
+cmake . -B build
+cd build
+make
+ctest --output-on-failure
+```
+
+## Running the example code:
+run from `examples/`:
+
+```
+./submit.sh params.txt my_test          # 1. run the sim → runs/my_test/
+./check_run.sh runs/my_test             # 2. sanity-check frames, N, no NaNs
+python visualize_example.py runs/my_test   # 3. render it
+```
+
+## MIPS validation run ($\rho = 0.55$, $F_a = 2$)
+
+This is the same system as the HOOMD-blue reference run in `hoomd/`. From the repo root (or anywhere):
+
+```
+./run_mips.sh                     # build md_sim, run, check, render → production_runs/mips_rho055_fa2/
+./run_mips.sh my_rerun            # another run name (existing run folders are never overwritten)
+./run_mips.sh mips_rho055_fa2 hoomd/workspace/<job id>/MIPS.gsd   # also render the HOOMD run
+```
+
+Runs go into `production_runs/<run name>/` (created if needed; ignored by git, ~130 MB per run). Each run folder holds `params.txt`, `run_info.txt`, `<run name>.out` (every parameter, then a progress line `step <step>/<total>` every `print_freq` steps), the `xyz/`, `gsd/` and `lammps/` trajectories and `png/mips/`. To do the steps by hand from `examples/`, set `RUNS_DIR`, e.g. `RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2` (add `--slurm` on a cluster), then `./check_run.sh` and `./render_mips.sh` on `../production_runs/mips_rho055_fa2`. Without `RUNS_DIR`, `submit.sh` still writes to `examples/runs/`.
+
+`render_mips.sh` draws the positions, the orientations (shaded by $\theta$, with unit arrows) and every 10th frame for a movie, at step 210000 by default (`./render_mips.sh <run> <MIPS.gsd> <step>` picks another; use a multiple of 2000). Given a HOOMD `MIPS.gsd`, it draws the same pictures from that file too.
+
+| | md_sim (`mips_rho055_fa2.txt`) | HOOMD (`hoomd/`) |
+|---|---|---|
+| $N$, $\rho$, box $L$ | 2500, 0.55, 67.42 | same |
+| $\sigma$, $\epsilon$, $\gamma$, mass | 1 | same |
+| $\mathrm{Pe}$, $D_r$, $F_a$ | 20, 0.1, 2 | same |
+| $\delta t$, seed | 0.001, 1 | same |
+| translational noise | none | none (`kT` is not used by `OverdampedViscous`) |
+| start | grid at $\rho = 0.55$, random directions | grid at $\rho = 0.3$, all along $+x$; compressed to 0.55 over steps 10000–30000 |
+| last step | 210000 ($t = 210$) | 210000 (the loop overshoots `runtime = 200000` by one 20000-step chunk) |
+| output | every 2000 steps | every 200 steps |
+
+$D_r$ stays at 0.1 rather than 1 because it sets the persistence length $F_a/(\gamma D_r) = 20\sigma$ that drives MIPS. The two runs start differently and use different random number generators, so compare late frames and statistics, not individual particles.
+
+---
+
+## Output
+
+Set in the parameter file (see `examples/params.txt`):
+
+```
+output_dir     = .                 # must exist
+output_name    = traj
+output_formats = xyz gsd lammps    # any subset
+```
+
+Each format is written to its own folder, one frame every `output_freq` steps (plus step 0):
+
+| File | Contents |
+|---|---|
+| `xyz/traj.xyz` | positions only (extended XYZ; box and step in the comment line) |
+| `gsd/traj.gsd` | HOOMD schema (position, orientation, velocity, mass, diameter, moment_inertia) plus `log/particles/*`: tag, theta, momentum, force, wca_force, active_force, wca_energy, kinetic_energy, energy, virial; and `log/*`: time, potential/kinetic/total energy, momentum, net_force, net_wca_force, mean_active_force, polar_order, virial_pressure |
+| `lammps/traj.lammpstrj` | columns `id type x y z mux muy muz theta vx vy vz px py pz fx fy fz f_wca_x f_wca_y f_act_x f_act_y f_act pe_wca ke etot virial mass diameter inertia` (`fx, fy` = WCA + active) |
+| `lammps/traj.thermo` | one row per frame of the whole-system values above |
+
+The active force magnitude is $F_a = \mathrm{Pe}\, D_r\, \gamma\, \sigma$. Velocities are the overdamped $\mathbf{v} = (\mathbf{F}_{\mathrm{WCA}} + \mathbf{F}_a)/\gamma$; momentum and kinetic energy use `mass`; the moment of inertia is that of a disk, $m\sigma^2/8$. The GSD file is written without external libraries and opens with `gsd.hoomd.open(...)` or OVITO.
+
+`test_output_formats_unit_test` runs short simulations at several (Pe, D_r, γ, σ) and checks that every particle in every frame of the GSD and LAMMPS files has $|\mathbf{F}_a| = \mathrm{Pe}\, D_r\, \gamma\, \sigma$ along $(\cos\theta, \sin\theta)$.
+
+### Visualizing a frame
+
+`tools/render_frame.py` draws one frame (or many) from any of the three files as a black-and-white PNG: disks at their real size with periodic images, optionally shaded by a per-particle quantity (greyscale color bar) and/or with an arrow per particle for a vector quantity. It needs `python3` with `numpy` and `matplotlib`.
+
+```
+tools/render_frame.py run/xyz/traj.xyz                                   # positions, last frame
+tools/render_frame.py run/gsd/traj.gsd --step 5000 --color speed --arrows active_force
+tools/render_frame.py run/lammps/traj.lammpstrj --color wca_energy --log --arrows force
+tools/render_frame.py run/gsd/traj.gsd --all --arrows orientation --unit-arrows --out movie/f_{frame:04d}.png
+tools/render_frame.py run/gsd/traj.gsd --list                            # what can be plotted
+```
+
+- Frames: `--frame K` (negative counts from the end; default last), `--step S`, or `--all [--every K]`.
+- `--color`: `speed theta energy wca_energy kinetic_energy virial ...`, a vector name for its magnitude (`force`), or `force_x`/`force_y`. Options: `--log`, `--vmin/--vmax`, `--cmap gray_r|gray`.
+- `--arrows`: `orientation velocity force wca_force active_force momentum`. By default the 95th-percentile arrow is 1.5 diameters long and arrows longer than 3 diameters are capped (the key says how many). Use `--arrow-scale X` for a fixed scale when comparing frames, or `--unit-arrows` to show direction only.
+- Images go to `png/` next to the `xyz/`, `gsd/` and `lammps/` folders unless `--out` is given.
+
+`examples/visualize.sh <run dir>` renders a set of standard images from a run, and `examples/visualize_example.py` shows the same from Python (`Trajectory`, `Frame`, `render`). `test_render_frame` (run by `ctest` when numpy and matplotlib are installed) also reads the GSD file with this separate Python reader and checks it agrees with the LAMMPS and XYZ files.
+
+---
+
 ## References
 
 1. M. E. Cates and J. Tailleur, "Motility-Induced Phase Separation," *Annu. Rev. Condens. Matter Phys.* **6**, 219–244 (2015).
 2. J. D. Weeks, D. Chandler, and H. C. Andersen, "Role of Repulsive Forces in Determining the Equilibrium Structure of Simple Liquids," *J. Chem. Phys.* **54**, 5237 (1971).
 3. HOOMD-blue documentation, active matter tutorial.
 4. G. Maruyama, "Continuous Markov processes and stochastic equations," *Rend. Circ. Mat. Palermo* **4**, 48–90 (1955).
+
+---
+## AI acknowlegement
+
+AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.

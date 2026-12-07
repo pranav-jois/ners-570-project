@@ -1,0 +1,117 @@
+Repository layout
+=================
+
+.. code-block:: text
+
+   .
+   ├── CMakeLists.txt          top-level build: C++20, CTest, adds MD_sims/
+   ├── cmake/                  CMake helpers
+   ├── MD_sims/                the C++ library, executable and tests
+   │   ├── include/            headers (one per component, below)
+   │   ├── src/                implementations (same names as the headers)
+   │   ├── app/                main.cpp -> the md_sim executable
+   │   └── tests/              unit tests and their example data
+   ├── tools/                  Python visualization (render_frame.py) + its test
+   ├── examples/               scripts and parameter files for running md_sim
+   ├── hoomd/                  HOOMD-blue reference simulation (for validation)
+   ├── docs/                   this documentation (Sphinx)
+   ├── .github/workflows/      CI: build + test, style, docs
+   ├── environment.yml         conda environment (compilers, Python, HOOMD, gsd)
+   └── run_precommit.sh        run the pre-commit style checks locally
+
+C++ library (``MD_sims/``)
+--------------------------
+
+Each component has a header in ``MD_sims/include/`` and an implementation with
+the same name in ``MD_sims/src/``. Everything lives in the ``md`` namespace.
+
+=========================  ===================================================
+File                       Contents
+=========================  ===================================================
+``params``                 ``SimParams``: every input parameter with its
+                           default, read from a ``key = value`` file;
+                           box length and :math:`F_a` derived from them
+``box``                    ``Box``: periodic 2D box, wrapping and
+                           minimum-image vectors
+``particles.hpp``          ``ParticleData``: per-particle arrays (positions,
+                           angle, WCA/active forces, velocity, energy,
+                           virial, tag)
+``initialize``             places :math:`N` particles on a grid filling the
+                           box, with random swimming directions
+``wca``                    WCA cutoff, potential and force magnitude
+``cell_list``              ``CellList``: bins particles into cells of at
+                           least the cutoff size
+``forces``                 WCA forces via the cell list (and a naive
+                           :math:`O(N^2)` version for testing), active
+                           forces and overdamped velocities
+``integrate``              one Euler--Maruyama step for positions and angles
+``observables``            whole-system values per frame (energies,
+                           momentum, net force, polar order, virial pressure)
+``simulation``             ``Simulation``: owns everything above; ``run()``
+                           is the time loop
+``traj_format``            the output format names (``xyz gsd lammps``)
+``trajectory_writer``      writes each frame in every requested format
+``gsd_file``               dependency-free writer for the GSD 2.0 binary
+                           format
+``app/main.cpp``           ``md_sim <parameter file>``
+=========================  ===================================================
+
+``docs/framework.puml`` is a PlantUML class diagram of how these pieces fit
+together.
+
+Tests (``MD_sims/tests/``)
+--------------------------
+
+=====================================  =========================================
+File                                   Checks
+=====================================  =========================================
+``wca_unit_test.cpp``                  potential, force and cutoff values
+``params_unit_test.cpp``               parameter file parsing and error messages
+``box_unit_test.cpp``                  periodic wrapping and minimum image
+``cell_list_unit_test.cpp``            cell binning
+``forces_unit_test.cpp``               cell-list forces against the naive loop
+``initialize_unit_test.cpp``           grid placement and density limits
+``simulation_unit_test.cpp``           the full time loop
+``trajectory_writer_unit_test.cpp``    the file writers
+``output_formats_unit_test.cpp``       :math:`|\mathbf{F}_a| = \mathrm{Pe}\,D_r\,\gamma\,\sigma`
+                                       in every frame of the GSD and LAMMPS files
+``visualize_unit_test.py``             ``render_frame.py`` on the small
+                                       trajectories in ``data/visualize/``
+``tools/test_render_frame.py``         runs ``md_sim`` and checks the three
+                                       output formats agree
+=====================================  =========================================
+
+Examples and tools
+------------------
+
+==================================  ===========================================
+File                                Purpose
+==================================  ===========================================
+``examples/example_sim.sh``         set up a run folder and run ``md_sim``
+                                    (locally or with ``--slurm``)
+``examples/check_run.sh``           sanity-check a finished run
+``examples/mips_rho055_fa2.txt``    parameter file for the MIPS validation run
+``examples/visualize.sh``           render a standard set of images of a run
+``examples/visualize_example.py``   the same from Python
+``examples/render_mips.sh``         render the MIPS run (and the HOOMD run)
+                                    with identical settings
+``tools/render_frame.py``           render frames from ``.xyz``, ``.gsd`` or
+                                    ``.lammpstrj`` files
+``hoomd/init.py``                   create the signac state points
+``hoomd/project.py``                the HOOMD-blue MIPS simulation
+``hoomd/workflow.toml``             row workflow / cluster submission settings
+==================================  ===========================================
+
+Documentation (``docs/``)
+-------------------------
+
+=================================  ============================================
+File                               Purpose
+=================================  ============================================
+``conf.py``                        Sphinx settings (furo theme, MathJax)
+``requirements.txt``               Python packages needed to build the docs
+``*.rst``                          the pages
+``_static/images/``                example images used in the pages
+``scripts/make_figures.sh``        regenerate those images from a run
+``framework.puml``                 class diagram of the C++ code
+=================================  ============================================

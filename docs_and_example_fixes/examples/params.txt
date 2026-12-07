@@ -1,0 +1,27 @@
+# Quick example: a small, short run that finishes in about a second.
+# Used by CI and the Quick start. Run it with:   ./example_sim.sh params.txt my_test
+# Too short to form MIPS; for that see mips_rho055_fa2.txt.
+
+## System set up
+N   = 400            # 20 x 20 grid
+rho = 0.5            # box side L = sqrt(N / rho) = 28.28 sigma
+
+## WCA interaction and active force
+sigma   = 1.0
+epsilon = 1.0
+Pe      = 20.0       # F_a = Pe * D_r * gamma * sigma = 2
+D_r     = 0.1
+gamma   = 1.0
+mass    = 1.0
+
+## Integration
+dt            = 0.001
+num_timesteps = 2000
+seed          = 1
+
+## Output
+output_freq    = 200     # 11 frames (step 0 included)
+print_freq     = 500
+output_dir     = .
+output_name    = traj
+output_formats = xyz gsd lammps

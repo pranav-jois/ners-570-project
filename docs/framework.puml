@@ -13,15 +13,17 @@ class Simulation {
 
 class SimParams {
   + N : int
-  + Lx : double
-  + Ly : double
+  + rho : double
   + dt : double
   + num_timesteps : int
   + sigma : double
   + epsilon : double
+  + Pe : double
   + output_freq : int
+  + seed : unsigned long
   + output_file : string
   + {static} from_file(path : string) : SimParams
+  + box_length() : double
 }
 
 class Box {
