@@ -1,6 +1,6 @@
 # MIPS validation run: the same system as the HOOMD-blue
 # reference in hoomd/ (rho = 0.55, F_a = 2). See README.txt, "MIPS run".
-# Run it with:   ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
+# Run it with:   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
 #
 # Every parameter that can be 1 is 1 (sigma, epsilon, gamma, mass, seed).
 # D_r cannot: HOOMD uses D_r = 0.1, and D_r sets the persistence length
@@ -22,13 +22,14 @@ mass    = 1.0        # HOOMD mass (overdamped: only enters momentum / KE)
 
 ## Integration
 dt            = 0.001    # HOOMD dt
-num_timesteps = 200000   # HOOMD's last step: 10000 equilibration, then
-                         # 20000-step chunks while step < 200000 -> 210000
+num_timesteps = 200000   # t = 200. HOOMD (hoomd/init.py, runtime = 200000)
+                         # also ends at step 200000
 seed          = 1        # HOOMD seed (different RNG, so not the same noise)
 
 ## Output
-output_freq    = 5000    # 106 frames; every 10th HOOMD frame (it writes every 200)
-print_freq     = 10000    # progress line every this many steps (0 = none)
+output_freq    = 1000    # 201 frames (step 0 included); HOOMD also writes
+                         # every 1000 steps, so the two have the same steps
+print_freq     = 10000   # progress line every this many steps (0 = none)
 output_dir     = .
 output_name    = traj
 output_formats = xyz gsd lammps

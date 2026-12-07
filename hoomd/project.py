@@ -20,9 +20,11 @@ def Run_implementation(job, communicator):
     kT =    job.cached_statepoint["kT"]
     dt =    job.cached_statepoint["dt"]
     D_r =   job.cached_statepoint["D_r"]
-    equiltime = job.cached_statepoint["equiltime"]
-    runtime   = job.cached_statepoint["runtime"]
-    seed =  1
+    equiltime    = job.cached_statepoint["equiltime"]     # steps at rho_i
+    compresstime = job.cached_statepoint["compresstime"]  # steps to reach rho_f
+    runtime      = job.cached_statepoint["runtime"]       # last step
+    output_freq  = job.cached_statepoint["output_freq"]   # GSD frame period
+    seed =  1   # same as md_sim's examples/mips_rho055_fa2.txt
 
 
     ## Set up Simulation and frame
@@ -110,10 +112,17 @@ def Run_implementation(job, communicator):
 
     print("Running equilibration.")
 
-    # Run snapshot for initial
-    logger = hoomd.logging.Logger(["particle", "constraint"])
+    # Per-particle forces and energies, logged under the same names md_sim
+    # uses (log/particles/wca_force, ...) so tools/render_frame.py and
+    # examples/render_mips.sh draw the same pictures from both runs.
+    logger = hoomd.logging.Logger(categories=["particle"])
+    logger[("wca_force",)] = (wca, "forces", "particle")
+    logger[("wca_energy",)] = (wca, "energies", "particle")
+    logger[("active_force",)] = (active, "forces", "particle")
+
+    # A frame every output_freq steps, step 0 included (as md_sim)
     gsd_oper = hoomd.write.GSD(
-        trigger=hoomd.trigger.Periodic(200),
+        trigger=hoomd.trigger.Periodic(output_freq),
         filename=job.fn("MIPS.gsd"),
         logger=logger,
         mode="wb",
@@ -123,7 +132,7 @@ def Run_implementation(job, communicator):
 
     sim.operations += gsd_oper
 
-    sim.run(equiltime)
+    sim.run(equiltime, write_at_start=True)
     gsd_oper.flush()
 
     print("Finished equilibrating simulation.")
@@ -142,7 +151,7 @@ def Run_implementation(job, communicator):
     final_box.Ly = final_L
     final_box.Lz = 0
 
-    ramp = hoomd.variant.Ramp(A=0, B=1, t_start=sim.timestep, t_ramp=20000)
+    ramp = hoomd.variant.Ramp(A=0, B=1, t_start=sim.timestep, t_ramp=compresstime)
 
     interpolated_box = hoomd.variant.box.Interpolate(
         initial_box=initial_box, final_box=final_box, variant=ramp
@@ -156,8 +165,10 @@ def Run_implementation(job, communicator):
 
     ## Run simulation to final MIPS state
     print("Beginning the simulation run.")
+    # Chunks of runtime // 10 steps, the last one cut short so the run ends
+    # exactly at step runtime (the same last step as md_sim)
     while sim.timestep < runtime:
-        sim.run(runtime//10)
+        sim.run(min(runtime // 10, runtime - sim.timestep))
         gsd_oper.flush()
         print('Simulation timestep: ', sim.timestep )
     print("Simulation run complete.")
@@ -182,7 +193,9 @@ def Run_implementation(job, communicator):
 
 
 def Run(*jobs):
-    processes_per_directory = os.environ['ACTION_PROCESSES_PER_DIRECTORY']
+    # set by row; default 1 so the action also runs by hand:
+    #   python project.py --action Run <job id>
+    processes_per_directory = os.environ.get('ACTION_PROCESSES_PER_DIRECTORY', '1')
     communicator = hoomd.communicator.Communicator()
     Run_implementation(jobs[communicator.partition], communicator)
 

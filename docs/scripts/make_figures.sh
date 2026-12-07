@@ -5,8 +5,8 @@
 #   docs/scripts/make_figures.sh <md_sim run directory>
 #
 # The run directory should come from examples/mips_rho055_fa2.txt, e.g.
-#   cd examples && ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
-#   cd .. && docs/scripts/make_figures.sh examples/runs/mips_rho055_fa2
+#   cd examples && RUNS_DIR=../production_runs ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
+#   cd .. && docs/scripts/make_figures.sh production_runs/mips_rho055_fa2
 #
 # Images are written to docs/_static/images/ at a low resolution so they stay
 # well under the 500 KB pre-commit limit. Commit them after regenerating.

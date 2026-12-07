@@ -1,6 +1,8 @@
-# Quick example: a small, short run that finishes in about a second.
-# Used by CI and the Quick start. Run it with:   ./example_sim.sh params.txt my_test
-# Too short to form MIPS; for that see mips_rho055_fa2.txt.
+# Quick example: a small run (400 particles, 200000 steps) that takes well
+# under a minute. Used by CI and the Quick start. Run it with:
+#   ./example_sim.sh params.txt my_test
+# Same step count and output frequency as the MIPS run (mips_rho055_fa2.txt),
+# but 400 particles in a small box instead of 2500.
 
 ## System set up
 N   = 400            # 20 x 20 grid
@@ -16,12 +18,12 @@ mass    = 1.0
 
 ## Integration
 dt            = 0.001
-num_timesteps = 2000
+num_timesteps = 200000   # t = 200, same length as the MIPS run
 seed          = 1
 
 ## Output
-output_freq    = 200     # 11 frames (step 0 included)
-print_freq     = 500
+output_freq    = 1000    # 201 frames (step 0 included)
+print_freq     = 10000   # progress line every this many steps (0 = none)
 output_dir     = .
 output_name    = traj
 output_formats = xyz gsd lammps

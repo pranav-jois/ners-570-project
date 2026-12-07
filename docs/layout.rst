@@ -57,7 +57,16 @@ File                       Contents
 =========================  ===================================================
 
 ``docs/framework.puml`` is a PlantUML class diagram of how these pieces fit
-together.
+together (``docs/scripts/render_framework.sh`` renders it; the docs workflow
+does this on every build):
+
+.. figure:: _static/images/framework.svg
+   :width: 100%
+   :alt: Class diagram of the md_sim C++ code
+
+   ``Simulation`` owns the parameters, box, particles, cell list and
+   trajectory writer; free functions compute forces, integrate and write
+   whole-system values.
 
 Tests (``MD_sims/tests/``)
 --------------------------
@@ -90,6 +99,7 @@ File                                Purpose
 ``examples/example_sim.sh``         set up a run folder and run ``md_sim``
                                     (locally or with ``--slurm``)
 ``examples/check_run.sh``           sanity-check a finished run
+``examples/params.txt``             quick example parameters (about 20 s)
 ``examples/mips_rho055_fa2.txt``    parameter file for the MIPS validation run
 ``examples/visualize.sh``           render a standard set of images of a run
 ``examples/visualize_example.py``   the same from Python
@@ -113,5 +123,6 @@ File                               Purpose
 ``*.rst``                          the pages
 ``_static/images/``                example images used in the pages
 ``scripts/make_figures.sh``        regenerate those images from a run
+``scripts/render_framework.sh``    render ``framework.puml`` to SVG
 ``framework.puml``                 class diagram of the C++ code
 =================================  ============================================

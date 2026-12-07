@@ -3,7 +3,9 @@
 
 Reads any of the three output formats (picked by file extension):
     .xyz        positions only
-    .gsd        HOOMD schema + log/particles/* (also works on HOOMD's own files)
+    .gsd        HOOMD schema + log/particles/* (also works on HOOMD's own files;
+                its LJ pair and Active forces/energies are read as wca_force,
+                wca_energy and active_force)
     .lammpstrj  LAMMPS dump with any columns
 
 
@@ -287,6 +289,25 @@ class GsdFile:
                 for k in range(self.nframes)]
 
 
+# HOOMD-blue's default names for per-particle logged quantities (e.g.
+# log/particles/md/pair/LJ/forces when added with logger.add) mapped to the
+# md_sim names, so the same --color / --arrows options work on both files.
+# hoomd/project.py logs under the md_sim names already; this is for files
+# written with HOOMD's default names.
+_HOOMD_ALIASES = [
+    (re.compile(r"(^|/)pair/[^/]+/forces$"), "wca_force"),
+    (re.compile(r"(^|/)pair/[^/]+/energies$"), "wca_energy"),
+    (re.compile(r"(^|/)Active[^/]*/forces$"), "active_force"),
+]
+
+
+def _hoomd_alias(short):
+    for pattern, alias in _HOOMD_ALIASES:
+        if pattern.search(short):
+            return alias
+    return short
+
+
 def _read_gsd(g: GsdFile, k, default_diameter):
     n = int(g.read(k, "particles/N", [0])[0])
     box = g.read(k, "configuration/box", np.array([1, 1, 0, 0, 0, 0]))
@@ -318,7 +339,7 @@ def _read_gsd(g: GsdFile, k, default_diameter):
     for name in g.names:
         if not name.startswith("log/particles/"):
             continue
-        short = name[len("log/particles/"):]
+        short = _hoomd_alias(name[len("log/particles/"):])
         val = g.read(k, name)
         if val is None or len(val) != n:
             continue
@@ -327,6 +348,10 @@ def _read_gsd(g: GsdFile, k, default_diameter):
             fr.vectors[short] = val[:, :2]
         elif val.ndim == 1:
             fr.scalars[short] = val
+    # total force, if the file only has its parts (HOOMD-blue runs)
+    if ("force" not in fr.vectors and "wca_force" in fr.vectors
+            and "active_force" in fr.vectors):
+        fr.vectors["force"] = fr.vectors["wca_force"] + fr.vectors["active_force"]
     if "velocity" in fr.vectors and "mass" in fr.scalars:
         fr.vectors.setdefault("momentum",
                               fr.vectors["velocity"] * fr.scalars["mass"][:, None])

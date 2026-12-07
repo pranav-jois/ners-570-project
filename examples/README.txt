@@ -1,10 +1,17 @@
-# Run example that forms mips:
-./example_simulation.sh mips_rho055_fa2.txt mips_rho055_fa2
+# Full documentation: https://pranav-jois.github.io/ners-570-project/
+# (source in docs/, built and published by .github/workflows/docs.yml)
 
+# Build md_sim first (Release; once, or after code changes), from the repo root:
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
 
-# Vizualization
-./visualize.sh runs/<name> [step] 			# black-and-white PNGs into runs/<name>/png/
-python3 visualize_example.py runs/<name>   	# the same from Python
+# Quick example (400 particles, 200000 steps, about 20 s), from examples/:
+./example_sim.sh params.txt my_test           # run  -> runs/my_test/
+./check_run.sh runs/my_test                   # check frames (201), N, no NaNs
+
+# Visualization
+./visualize.sh runs/<name> [step]             # black-and-white PNGs into runs/<name>/png/
+python3 visualize_example.py runs/<name>      # the same from Python
 
 ## Visualization options:
 tools/render_frame.py run/xyz/traj.xyz                          # positions, last frame
@@ -16,31 +23,33 @@ tools/render_frame.py run/gsd/traj.gsd --list                   # what this file
 ### creds to Claude for expanding visualization code options.
 
 # MIPS run: rho = 0.55, F_a = 2 (comparison with the HOOMD-blue run in hoomd/)
-Runs go into production_runs/<run name>/ in the repo root (made if needed), not examples/.
-It takes a few minutes on a laptop (2500 particles, 210000 steps).
+Both runs: 2500 particles, 200000 steps, a frame every 1000 steps (201 frames).
+md_sim takes a few minutes on a laptop.
 
-All in one (from anywhere): build, run, check, render
-    ./run_mips.sh                                  # -> production_runs/mips_rho055_fa2/
-    ./run_mips.sh my_rerun                         # another run name (folders are never overwritten)
-    ./run_mips.sh mips_rho055_fa2 hoomd/workspace/<job>/MIPS.gsd   # also render HOOMD, same settings
-
-Or step by step:
-1. Build md_sim (Release; once, or after code changes), from the repo root
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-    cmake --build build --target md_sim -j
-
-2. Run, from examples/. RUNS_DIR picks the folder (default examples/runs/)
+1. Run md_sim, from examples/. RUNS_DIR picks the folder (default examples/runs/)
     cd examples
-    RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
-    RUNS_DIR=../production_runs ./submit.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2   # on a cluster
+    RUNS_DIR=../production_runs ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
+    RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2   # on a cluster
 
-3. Check it
-    ./check_run.sh ../production_runs/mips_rho055_fa2      # expects 106 frames of 2500
+2. Check it
+    ./check_run.sh ../production_runs/mips_rho055_fa2      # expects 201 frames of 2500
 
-4. Render (PNGs into production_runs/mips_rho055_fa2/png/mips/)
-    ./render_mips.sh ../production_runs/mips_rho055_fa2                                     # md_sim only
-    ./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd   # + HOOMD
-    ./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd 100000   # another step
+3. Run HOOMD-blue (needs hoomd, gsd, signac, row; see environment.yml), from hoomd/
+    cd ../hoomd
+    python init.py                # one job in workspace/<job id>/
+    row submit                    # or: python project.py --action Run <job id>
+    signac find                   # prints the job id
+    cd ../examples
+
+4. Render both with the same settings (PNGs into production_runs/mips_rho055_fa2/png/mips/)
+    ./render_mips.sh ../production_runs/mips_rho055_fa2      # finds the HOOMD job with signac find
+    ./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job id>/MIPS.gsd   # explicit
+    ./render_mips.sh ../production_runs/mips_rho055_fa2 none                                   # md_sim only
+    ./render_mips.sh ../production_runs/mips_rho055_fa2 "" 100000                              # end at another step
+
+   For md_sim_ and hoomd_: positions at steps 0, 50000 and 200000; at step
+   200000 orientation, active_force, wca_energy and speed_velocity (fixed color
+   ranges and arrow scales, so the two compare); every 10th frame in *_movie/.
 
 Each run folder has params.txt, run_info.txt, <run name>.out (parameters and a
 progress line every print_freq steps), xyz/, gsd/, lammps/ and png/.
@@ -50,14 +59,12 @@ Same: N = 2500, rho = 0.55 (L = 67.42), sigma = epsilon = gamma = mass = 1,
       Pe = 20, D_r = 0.1 -> F_a = Pe D_r gamma sigma = 2, dt = 0.001, seed = 1,
       WCA cutoff 2^(1/6) sigma, overdamped with no translational noise
       (HOOMD's kT = 0.2 is in the statepoint but OverdampedViscous does not use it),
-      rotational diffusion only.
+      rotational diffusion only, last step 200000 (t = 200), a frame every
+      1000 steps (so both have the same steps).
 D_r stays 0.1, not 1: it sets the persistence length F_a / (gamma D_r) = 20 sigma,
       which is what causes MIPS.
 Different on purpose (so compare late frames, and statistics, not particle by particle):
       start   md_sim: grid at rho = 0.55, random directions
               HOOMD : grid at rho = 0.3, all pointing +x; 10000 steps, then compressed
                       to rho = 0.55 over steps 10000-30000
-      length  both end at step 210000 (t = 210); HOOMD's loop overshoots its
-              runtime = 200000 by one 20000-step chunk
-      output  md_sim every 2000 steps, HOOMD every 200 (common steps: multiples of 2000)
       noise   different random number generators, so not the same trajectory

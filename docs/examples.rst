@@ -14,14 +14,19 @@ with a copy of its inputs and a log. Build ``md_sim`` first
 Run a simulation
 ----------------
 
-From ``examples/``:
+``examples/params.txt`` is a quick example: 400 particles for 200000 steps
+with a frame every 1000 steps (201 frames), the same length and output
+frequency as the `MIPS validation run`_ but in a small box. The simulation
+takes about 20 s, and it is the run CI does on every push. From
+``examples/``:
 
 .. code-block:: bash
 
    cd examples
-   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2   # 1. run
-   ./check_run.sh runs/mips_rho055_fa2                    # 2. sanity check
-   ./visualize.sh runs/mips_rho055_fa2                    # 3. render images
+   ./example_sim.sh params.txt my_test           # 1. run
+   ./check_run.sh runs/my_test                   # 2. sanity check
+   ./visualize.sh runs/my_test                   # 3. render images
+   python3 visualize_example.py runs/my_test     #    or from Python
 
 ``example_sim.sh [--slurm] [params file] [run name]``
 
@@ -47,10 +52,10 @@ it can be used in CI.
 
 A finished run folder looks like::
 
-   runs/mips_rho055_fa2/
+   runs/my_test/
    ├── params.txt                 copy of the inputs
    ├── run_info.txt               host, commit, start/finish, wall time
-   ├── mips_rho055_fa2.out        parameters, then "step <n>/<total>" lines
+   ├── my_test.out                parameters, then "step <n>/<total>" lines
    ├── xyz/traj.xyz
    ├── gsd/traj.gsd
    ├── lammps/traj.lammpstrj
@@ -121,25 +126,56 @@ MIPS validation run
 ``examples/mips_rho055_fa2.txt`` is the same system as the HOOMD-blue
 reference in ``hoomd/``: :math:`N = 2500`, :math:`\rho = 0.55`
 (:math:`L = 67.42`), :math:`\mathrm{Pe} = 20`, :math:`D_r = 0.1`, so
-:math:`F_a = 2` and a persistence length of :math:`20\sigma`. It runs 200000
-steps and takes a few minutes on a laptop.
+:math:`F_a = 2` and a persistence length of :math:`20\sigma`. Both runs end
+at step 200000 (:math:`t = 200`) and write a frame every 1000 steps (201
+frames, step 0 included), so every md_sim frame has a HOOMD frame at the same
+step. The md_sim run takes a few minutes on a laptop.
 
 .. code-block:: bash
 
    cd examples
    RUNS_DIR=../production_runs ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
-   ./check_run.sh ../production_runs/mips_rho055_fa2
-   ./render_mips.sh ../production_runs/mips_rho055_fa2 "" 200000
+   ./check_run.sh ../production_runs/mips_rho055_fa2       # 201 frames of 2500
+   ./render_mips.sh ../production_runs/mips_rho055_fa2
 
-To render the HOOMD run with identical settings, pass its ``MIPS.gsd`` as the
-second argument:
+HOOMD-blue reference run
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+``hoomd/`` is a `signac <https://signac.io>`_ project with one job. It needs
+HOOMD-blue, gsd, signac and `row <https://row.readthedocs.io>`_ (all in
+``environment.yml``). From ``hoomd/``:
 
 .. code-block:: bash
 
-   ./render_mips.sh ../production_runs/mips_rho055_fa2 \
-       ../hoomd/workspace/<job id>/MIPS.gsd 200000
+   cd hoomd
+   python init.py            # creates the job in workspace/<job id>/
+   row submit                # or: python project.py --action Run <job id>
+   signac find               # prints the job id
 
-.. list-table:: The system forms MIPS from a uniform start
+The job writes ``workspace/<job id>/MIPS.gsd``. ``hoomd/project.py`` logs the
+WCA force and energy and the active force per particle under the same names
+md_sim uses (``log/particles/wca_force``, ``wca_energy``, ``active_force``),
+so every ``render_frame.py`` option works on both files.
+
+Rendering both runs
+^^^^^^^^^^^^^^^^^^^
+
+``render_mips.sh <run dir> [HOOMD MIPS.gsd | none] [step]`` draws the same
+pictures, with the same color ranges and arrow scales, from both runs. With no
+second argument it finds the HOOMD run by itself (``signac find`` in
+``hoomd/``, or the only folder in ``hoomd/workspace/``) and draws md_sim only
+if there is none yet. Into ``<run dir>/png/mips/``, for ``md_sim`` and
+``hoomd``:
+
+* ``<label>_positions_step0.png``, ``..._step50000.png``, ``..._step200000.png``
+* at step 200000: ``<label>_orientation.png``, ``<label>_active_force.png``,
+  ``<label>_wca_energy.png`` and ``<label>_speed_velocity.png``
+  (see :doc:`visualization`)
+* ``<label>_movie/``: every 10th frame, for a movie
+
+The third argument moves the last step (any multiple of 1000).
+
+.. list-table:: md_sim forms MIPS from a uniform start
    :widths: 33 33 33
 
    * - .. image:: _static/images/positions_first.png
@@ -149,7 +185,38 @@ second argument:
      - step 50000
      - step 200000
 
-The two runs start differently (HOOMD starts at :math:`\rho = 0.3` with all
-particles along :math:`+x` and compresses to 0.55 over steps 10000--30000) and
-use different random number generators, so compare late frames and
-statistics, not individual particles.
+.. list-table:: md_sim and HOOMD-blue
+   :header-rows: 1
+   :widths: 22 39 39
+
+   * -
+     - md_sim (``mips_rho055_fa2.txt``)
+     - HOOMD (``hoomd/``)
+   * - :math:`N`, :math:`\rho`, :math:`L`
+     - 2500, 0.55, 67.42
+     - same
+   * - :math:`\sigma`, :math:`\epsilon`, :math:`\gamma`, mass
+     - 1
+     - same
+   * - Pe, :math:`D_r`, :math:`F_a`
+     - 20, 0.1, 2
+     - same
+   * - :math:`\delta t`, seed
+     - 0.001, 1
+     - same
+   * - translational noise
+     - none
+     - none (``kT`` is not used by ``OverdampedViscous``)
+   * - start
+     - grid at :math:`\rho = 0.55`, random directions
+     - grid at :math:`\rho = 0.3`, all along :math:`+x`; compressed to 0.55
+       over steps 10000--30000
+   * - last step
+     - 200000 (:math:`t = 200`)
+     - 200000
+   * - output
+     - every 1000 steps (201 frames)
+     - every 1000 steps (201 frames)
+
+The two runs start differently and use different random number generators,
+so compare late frames and statistics, not individual particles.
