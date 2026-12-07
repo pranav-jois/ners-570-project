@@ -8,8 +8,17 @@ namespace md {
 struct ParticleData {
     int N = 0;                      // number of particles
     std::vector<double> x, y;       // x and y arrays with positions
-    std::vector<double> theta;      // bearing
-    std::vector<double> fx, fy;     // force component arrays
+    std::vector<double> theta;      // bearing (active force along
+                                    // (cos theta, sin theta))
+    std::vector<double> fx, fy;     // WCA (pair) force on each particle
+    std::vector<double> fax, fay;   // active force F_a * (cos theta, sin theta)
+    std::vector<double> vx, vy;     // velocity; overdamped, so
+                                    // v = (F_wca + F_active) / gamma
+    std::vector<double> energy;     // WCA potential energy of each particle:
+                                    // half of every pair energy it is in, so
+                                    // the sum over particles is the total
+    std::vector<double> virial;     // per-particle pair virial
+                                    // 1/2 sum_j r_ij . F_ij (sums to the total)
     std::vector<int> tag;           // immutable tag for each particle
 
     // Function which defines/resizes the data
@@ -20,6 +29,12 @@ struct ParticleData {
         theta.resize(n);
         fx.resize(n);
         fy.resize(n);
+        fax.resize(n);
+        fay.resize(n);
+        vx.resize(n);
+        vy.resize(n);
+        energy.resize(n);
+        virial.resize(n);
         tag.resize(n);
     }
 };

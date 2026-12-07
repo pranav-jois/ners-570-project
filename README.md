@@ -11,6 +11,31 @@
 
 ---
 
+## Output
+
+Set in the parameter file (see `examples/params.txt`):
+
+```
+output_dir     = .                 # must exist
+output_name    = traj
+output_formats = xyz gsd lammps    # any subset
+```
+
+Each format is written to its own folder, one frame every `output_freq` steps (plus step 0):
+
+| File | Contents |
+|---|---|
+| `xyz/traj.xyz` | positions only (extended XYZ; box and step in the comment line) |
+| `gsd/traj.gsd` | HOOMD schema (position, orientation, velocity, mass, diameter, moment_inertia) plus `log/particles/*`: tag, theta, momentum, force, wca_force, active_force, wca_energy, kinetic_energy, energy, virial; and `log/*`: time, potential/kinetic/total energy, momentum, net_force, net_wca_force, mean_active_force, polar_order, virial_pressure |
+| `lammps/traj.lammpstrj` | columns `id type x y z mux muy muz theta vx vy vz px py pz fx fy fz f_wca_x f_wca_y f_act_x f_act_y f_act pe_wca ke etot virial mass diameter inertia` (`fx, fy` = WCA + active) |
+| `lammps/traj.thermo` | one row per frame of the whole-system values above |
+
+The active force magnitude is $F_a = \mathrm{Pe}\, D_r\, \gamma\, \sigma$. Velocities are the overdamped $\mathbf{v} = (\mathbf{F}_{\mathrm{WCA}} + \mathbf{F}_a)/\gamma$; momentum and kinetic energy use `mass`; the moment of inertia is that of a disk, $m\sigma^2/8$. The GSD file is written without external libraries and opens with `gsd.hoomd.open(...)` or OVITO.
+
+`test_output_formats_unit_test` runs short simulations at several (Pe, D_r, γ, σ) and checks that every particle in every frame of the GSD and LAMMPS files has $|\mathbf{F}_a| = \mathrm{Pe}\, D_r\, \gamma\, \sigma$ along $(\cos\theta, \sin\theta)$.
+
+---
+
 ## Parallel Implementation of Dry Active Matter Simulations
 
 The objective of this project is to simulate 2D dry active matter systems and perform structural analysis on the resulting collective behavior. Systems of active matter consist of a large number of particles which are individually self-driven. Such systems are inherently out of thermal equilibrium and exhibit a wide range of counterintuitive phenomena. Unlike passively driven particles, self-driven particles interacting with each other under purely repulsive potentials can separate into phases, a phenomenon known as **motility-induced phase separation (MIPS)** [[1]](#references).

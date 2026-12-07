@@ -126,6 +126,50 @@ static void test_errors() {
     std::remove(bad_number.c_str());
 }
 
+static void test_active_and_output_keys() {
+    const auto path = write_file("params_test_active.txt",
+                                 "Pe = 20\n"
+                                 "D_r = 0.1\n"
+                                 "gamma = 2.0\n"
+                                 "mass = 3.0\n"
+                                 "sigma = 1.5\n"
+                                 "output_dir = out\n"
+                                 "output_name = mips\n"
+                                 "output_formats = gsd, lammps\n");
+    const md::SimParams p = md::SimParams::from_file(path);
+    check(p.Pe == 20 && p.D_r == 0.1 && p.gamma == 2.0 && p.mass == 3.0,
+          "active keys: Pe, D_r, gamma, mass");
+    check(std::abs(p.active_force() - 20 * 0.1 * 2.0 * 1.5) < 1e-12,
+          "active keys: F_a = Pe D_r gamma sigma");
+    check(p.output_dir == "out" && p.output_name == "mips",
+          "output keys: output_dir and output_name");
+    check(p.output_formats.size() == 2 &&
+              p.output_formats[0] == md::TrajFormat::gsd &&
+              p.output_formats[1] == md::TrajFormat::lammps,
+          "output keys: output_formats list");
+    std::remove(path.c_str());
+
+    const md::SimParams defaults;
+    check(defaults.output_formats.size() == 3,
+          "output keys: all three formats by default");
+
+    const auto bad_fmt = write_file("params_test_badfmt.txt",
+                                    "output_formats = xyz pdb\n");
+    check_throws(bad_fmt, "unknown output format 'pdb'",
+                 "error: unknown output format");
+    std::remove(bad_fmt.c_str());
+
+    const auto old_key = write_file("params_test_oldkey.txt",
+                                    "output_file = traj.lammpstrj\n");
+    check_throws(old_key, "output_name", "error: old output_file key explains "
+                                         "its replacement");
+    std::remove(old_key.c_str());
+
+    const auto zero_gamma = write_file("params_test_gamma.txt", "gamma = 0\n");
+    check_throws(zero_gamma, "gamma must be positive", "error: gamma = 0");
+    std::remove(zero_gamma.c_str());
+}
+
 // Run one group of checks. If from_file throws when it shouldn't, report it as a failure
 // and keep going, instead of crashing before the other groups run.
 static void run(void (*test)(), const std::string& name) {
@@ -142,6 +186,7 @@ int main() {
     run(test_comments_and_whitespace, "comments and whitespace");
     run(test_windows_line_endings, "Windows line endings");
     run(test_errors, "errors");
+    run(test_active_and_output_keys, "active force and output keys");
 
     if (failures == 0) std::cout << "All params tests passed.\n";
     return failures == 0 ? 0 : 1;

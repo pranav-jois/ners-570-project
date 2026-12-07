@@ -73,9 +73,28 @@ SimParams SimParams::from_file(const std::string& path) {
                 params.Pe = std::stod(val);
             } else if (key == "output_freq") {
                 params.output_freq = std::stoi(val);
+            } else if (key == "D_r") {
+                params.D_r = std::stod(val);
+            } else if (key == "gamma") {
+                params.gamma = std::stod(val);
+            } else if (key == "mass") {
+                params.mass = std::stod(val);
+            } else if (key == "output_dir") {
+                params.output_dir = val;
+            } else if (key == "output_name") {
+                params.output_name = val;
+            } else if (key == "output_formats") {
+                try {
+                    params.output_formats = parse_format_list(val);
+                } catch (const std::invalid_argument& e) {
+                    throw std::runtime_error(where + ": " + e.what());
+                }
             } else if (key == "output_file") {
-                params.output_file = val;
-			} else if (key == "seed") {
+                throw std::runtime_error(
+                    where + ": 'output_file' was replaced by 'output_name' "
+                    "(file name without extension) and 'output_formats' "
+                    "(any of: xyz gsd lammps)");
+            } else if (key == "seed") {
                 params.seed = std::stoul(val);
             } else {
                 throw std::runtime_error(where + ": unknown key '" + key +
@@ -121,9 +140,27 @@ SimParams SimParams::from_file(const std::string& path) {
         throw std::runtime_error(path + ": epsilon cannot be negative, got " +
                                  std::to_string(params.epsilon));
     }
-	if (params.Pe < 0) {
+    if (params.Pe < 0) {
         throw std::runtime_error(path + ": Pe cannot be negative, got " +
                                  std::to_string(params.Pe));
+    }
+    if (params.D_r < 0) {
+        throw std::runtime_error(path + ": D_r cannot be negative, got " +
+                                 std::to_string(params.D_r));
+    }
+    if (params.gamma <= 0) {
+        throw std::runtime_error(path + ": gamma must be positive, got " +
+                                 std::to_string(params.gamma));
+    }
+    if (params.mass <= 0) {
+        throw std::runtime_error(path + ": mass must be positive, got " +
+                                 std::to_string(params.mass));
+    }
+    if (params.output_name.empty() ||
+        params.output_name.find('/') != std::string::npos) {
+        throw std::runtime_error(path + ": output_name must be a plain file "
+                                 "name (no '/'), got '" +
+                                 params.output_name + "'");
     }
 
     return params;

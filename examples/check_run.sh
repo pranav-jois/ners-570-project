@@ -3,9 +3,11 @@
 #
 # Usage:   ./check_run.sh <run directory>
 #
-# Reads N, num_timesteps, output_freq and output_file from the run's own
-# params.txt (keys left out fall back to the defaults in params.hpp) and checks:
-#   1. the trajectory file exists
+# Reads N, num_timesteps, output_freq, output_dir, output_name and
+# output_formats from the run's own params.txt (keys left out fall back to the
+# defaults in params.hpp) and checks:
+#   0. every requested format's file exists in its own folder and is non-empty
+#   1. the LAMMPS trajectory file exists (if lammps output is on)
 #   2. it has num_timesteps / output_freq + 1 frames (frame 0 included)
 #   3. every frame has N atoms and N coordinate lines
 #   4. no coordinate is nan or inf
@@ -35,8 +37,27 @@ get() {
 N=$(get N 1000)
 STEPS=$(get num_timesteps 1000)
 FREQ=$(get output_freq 1000)
-TRAJ="${RUN_DIR}/$(get output_file traj.lammpstrj)"
+OUT_DIR="${RUN_DIR}/$(get output_dir .)"
+NAME=$(get output_name traj)
+FORMATS=$(get output_formats "xyz gsd lammps" | tr ',' ' ')
 
+for fmt in ${FORMATS}; do
+    case "${fmt}" in
+        xyz)              f="${OUT_DIR}/xyz/${NAME}.xyz" ;;
+        gsd)              f="${OUT_DIR}/gsd/${NAME}.gsd" ;;
+        lammps|lammpstrj) f="${OUT_DIR}/lammps/${NAME}.lammpstrj" ;;
+        *)                fail "unknown output format '${fmt}'" ;;
+    esac
+    [[ -s "${f}" ]] || fail "${fmt} output missing or empty: ${f}"
+    echo "OK: ${fmt} output present: ${f}"
+done
+
+if [[ " ${FORMATS} " != *" lammps "* && " ${FORMATS} " != *" lammpstrj "* ]]; then
+    echo "OK: lammps output not requested; skipping frame checks"
+    exit 0
+fi
+
+TRAJ="${OUT_DIR}/lammps/${NAME}.lammpstrj"
 [[ -s "${TRAJ}" ]] || fail "trajectory missing or empty: ${TRAJ}"
 
 EXPECTED_FRAMES=$((STEPS / FREQ + 1))
