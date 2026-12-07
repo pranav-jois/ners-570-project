@@ -10,11 +10,11 @@ namespace {
 // Euler-Maruyama position step:
 void EM_evolve_pos(ParticleData& particles, const Box& box,
                    const SimParams& params) {
-    
+
 	const double dt_over_gamma = params.dt / params.gamma;
 
     for (int i = 0; i < particles.N; i++) {
-    
+
 		particles.x[i] += dt_over_gamma * (particles.fx_wca[i] + particles.fax[i]);
         particles.y[i] += dt_over_gamma * (particles.fy_wca[i] + particles.fay[i]);
         box.wrap(particles.x[i], particles.y[i]);
@@ -26,7 +26,7 @@ void EM_evolve_pos(ParticleData& particles, const Box& box,
 // Euler-Maruyama orientation step:
 void EM_evolve_ori(ParticleData& particles, const SimParams& params,
                    std::mt19937_64& rng) {
-    
+
 	std::normal_distribution<double> zeta(0.0, 1.0);
     const double noise_amp = std::sqrt(2.0 * params.D_r * params.dt);
 
