@@ -106,6 +106,33 @@ run from `examples/`:
 ./check_run.sh runs/my_test             # 2. sanity-check frames, N, no NaNs
 python visualize_example.py runs/my_test   # 3. render it
 ```
+
+## MIPS validation run ($\rho = 0.55$, $F_a = 2$)
+
+This is the same system as the HOOMD-blue reference run in `hoomd/`. Build `md_sim` in Release mode first (`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target md_sim -j`), then run from `examples/`:
+
+```
+./submit.sh mips_rho055_fa2.txt mips_rho055_fa2      # 1. run → runs/mips_rho055_fa2/ (a few minutes)
+./check_run.sh runs/mips_rho055_fa2                  # 2. expects 106 frames of 2500 particles
+./render_mips.sh runs/mips_rho055_fa2                # 3. PNGs → runs/mips_rho055_fa2/png/mips/
+./render_mips.sh runs/mips_rho055_fa2 ../hoomd/workspace/<job id>/MIPS.gsd   # + HOOMD, same settings
+```
+
+`render_mips.sh` draws the positions, the orientations (shaded by $\theta$, with unit arrows) and every 10th frame for a movie, at step 210000 by default (`./render_mips.sh <run> <MIPS.gsd> <step>` picks another; use a multiple of 2000). Given a HOOMD `MIPS.gsd`, it draws the same pictures from that file too.
+
+| | md_sim (`mips_rho055_fa2.txt`) | HOOMD (`hoomd/`) |
+|---|---|---|
+| $N$, $\rho$, box $L$ | 2500, 0.55, 67.42 | same |
+| $\sigma$, $\epsilon$, $\gamma$, mass | 1 | same |
+| $\mathrm{Pe}$, $D_r$, $F_a$ | 20, 0.1, 2 | same |
+| $\delta t$, seed | 0.001, 1 | same |
+| translational noise | none | none (`kT` is not used by `OverdampedViscous`) |
+| start | grid at $\rho = 0.55$, random directions | grid at $\rho = 0.3$, all along $+x$; compressed to 0.55 over steps 10000–30000 |
+| last step | 210000 ($t = 210$) | 210000 (the loop overshoots `runtime = 200000` by one 20000-step chunk) |
+| output | every 2000 steps | every 200 steps |
+
+$D_r$ stays at 0.1 rather than 1 because it sets the persistence length $F_a/(\gamma D_r) = 20\sigma$ that drives MIPS. The two runs start differently and use different random number generators, so compare late frames and statistics, not individual particles.
+
 ---
 
 ## Output
@@ -162,4 +189,4 @@ tools/render_frame.py run/gsd/traj.gsd --list                            # what 
 ---
 ## AI acknowlegement
 
-AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The one documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). AI was not used to produce the simulation physics, the parallel algorithms or the validation results.
+AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.
