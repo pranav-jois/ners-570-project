@@ -1,28 +1,52 @@
-#include "integrate.hpp"
+#pragma once
+
+#include <random>
+
+#include "box.hpp"
+#include "params.hpp"
+#include "particles.hpp"
 
 namespace md {
 
-	// Euler-Maruyama scheme positions:
-	void EM_evolve_pos(ParticleData& particles, const Box& box,
-                      const SimParams& params) {
-	}
+namespace {
 
-	// Euler-Maruyama scheme orientations:
-	void EM_evolve_ori(ParticleData& particles, const Box& box,
-                      const SimParams& params) {
+// Euler-Maruyama position step:
+void EM_evolve_pos(ParticleData& particles, const Box& box,
+                   const SimParams& params) {
+    
+	const double dt_over_gamma = params.dt / params.gamma;
 
-	}
-
-	void evolve_particles(ParticleData& particles, const Box& box,
-                      const SimParams& params) {
-
-	EM_evolve_pos(particles, box, params);
-
-	EM_evolve_ori(particles, box, params);
-
-	//
-
+    for (int i = 0; i < particles.N; i++) {
+    
+		particles.x[i] += dt_over_gamma * (particles.fx_wca[i] + particles.fax[i]);
+        particles.y[i] += dt_over_gamma * (particles.fy_wca[i] + particles.fay[i]);
+        box.wrap(particles.x[i], particles.y[i]);
 
 	}
+
+}
+
+// Euler-Maruyama orientation step:
+void EM_evolve_ori(ParticleData& particles, const SimParams& params,
+                   std::mt19937_64& rng) {
+    
+	std::normal_distribution<double> zeta(0.0, 1.0);
+    const double noise_amp = std::sqrt(2.0 * params.D_r * params.dt);
+
+    for (int i = 0; i < particles.N; i++) {
+        particles.theta[i] += noise_amp * zeta(rng);
+    }
+
+}
+
+}  // namespace
+
+void evolve_particles(ParticleData& particles, const Box& box,
+                      const SimParams& params, std::mt19937_64& rng) {
+
+    EM_evolve_pos(particles, box, params);
+    EM_evolve_ori(particles, params, rng);
+
+}
 
 }  // namespace md
