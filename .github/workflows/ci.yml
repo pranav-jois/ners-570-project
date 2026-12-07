@@ -74,4 +74,4 @@ jobs:
         if: failure()
         run: |
           cat examples/runs/ci_example/run_info.txt || true
-          tail -n 50 examples/runs/ci_example/sim.log || true
+          tail -n 50 examples/runs/ci_example/ci_example.out || true

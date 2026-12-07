@@ -2,14 +2,20 @@
 
 ## Set up and run an md_sim simulation from a parameter file.
 #
-# To Use Locally:            ./submit_sim.sh [params file] [run name]
+# Locally:     ./submit.sh [params file] [run name]
+# Slurm:       ./submit.sh --slurm [params file] [run name]
 # NOTE: TO DO: Not yet generalized for greatlakes
 #
 #   params file   defaults to params.txt
 #   run name      defaults to <params file name>_<date>_<time>
+#
+# Runs go into examples/runs/ unless RUNS_DIR is set, e.g.
+#   RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
+# (a relative RUNS_DIR is taken from where you run the command; it is created
+# if it does not exist)
 
 ## What it does:
-# 1. Creates runs/<run name>/ next to this script
+# 1. Creates <RUNS_DIR>/<run name>/
 # 2. Copies the parameter file into it (to document every run's inputs)
 # 3. Runs md_sim inside that directory, so the trajectory lands there and
 #    everything md_sim prints is logged to <run name>.out
@@ -27,6 +33,14 @@ REPO_DIR="$(cd "${EXAMPLES_DIR}/.." && pwd)"
 BUILD_DIR="${REPO_DIR}/build"
 EXE="${BUILD_DIR}/MD_sims/app/md_sim"
 
+# where runs go: RUNS_DIR if set (relative to where you ran the command),
+# else examples/runs/. Made absolute here so it survives sbatch and cd.
+if [[ -z "${SLURM_JOB_ID:-}" ]]; then
+    RUNS_DIR="${RUNS_DIR:-${EXAMPLES_DIR}/runs}"
+    [[ "${RUNS_DIR}" == /* ]] || RUNS_DIR="$(pwd)/${RUNS_DIR}"
+    export RUNS_DIR
+fi
+
 # slurm: hand this same script to sbatch and exit
 if [[ "${1:-}" == "--slurm" ]]; then
     shift
@@ -34,8 +48,12 @@ if [[ "${1:-}" == "--slurm" ]]; then
         echo "error: sbatch not found (are you on a cluster login node?)" >&2
         exit 1
     fi
+    # make the params path absolute too, then submit from examples/
+    if [[ -n "${1:-}" && "${1}" != /* ]]; then
+        set -- "$(pwd)/${1}" "${@:2}"
+    fi
     cd "${EXAMPLES_DIR}"
-    sbatch "${EXAMPLES_DIR}/submit_sim.sh" "$@"
+    sbatch --export=ALL "${EXAMPLES_DIR}/submit.sh" "$@"   # passes RUNS_DIR on
     exit 0
 fi
 
@@ -56,7 +74,7 @@ fi
 
 PARAMS_NAME="$(basename "${PARAMS}")"
 RUN_NAME="${2:-${PARAMS_NAME%.*}_$(date +%Y%m%d_%H%M%S)}"
-RUN_DIR="${EXAMPLES_DIR}/runs/${RUN_NAME}"
+RUN_DIR="${RUNS_DIR:-${EXAMPLES_DIR}/runs}/${RUN_NAME}"
 
 if [[ -e "${RUN_DIR}" ]]; then
     echo "error: run directory already exists: ${RUN_DIR}" >&2
@@ -71,7 +89,7 @@ if [[ ! -x "${EXE}" ]]; then
 	exit 1
 fi
 
-## Set up build directory
+## Set up the run directory (and RUNS_DIR itself if it is new)
 mkdir -p "${RUN_DIR}"
 cp "${PARAMS}" "${RUN_DIR}/params.txt"
 

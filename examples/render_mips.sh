@@ -4,8 +4,8 @@
 #
 # Usage:   ./render_mips.sh <md_sim run directory> [HOOMD MIPS.gsd] [step]
 #
-#   md_sim run directory   made by:  ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
-#                          -> runs/mips_rho055_fa2
+#   md_sim run directory   e.g. production_runs/mips_rho055_fa2 (made by
+#                          ../run_mips.sh, or by submit.sh with RUNS_DIR set)
 #   HOOMD MIPS.gsd         optional: hoomd/workspace/<job id>/MIPS.gsd
 #   step                   timestep to draw; default 210000 (the last frame
 #                          of both runs). md_sim writes every 2000 steps and

@@ -109,14 +109,15 @@ python visualize_example.py runs/my_test   # 3. render it
 
 ## MIPS validation run ($\rho = 0.55$, $F_a = 2$)
 
-This is the same system as the HOOMD-blue reference run in `hoomd/`. Build `md_sim` in Release mode first (`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target md_sim -j`), then run from `examples/`:
+This is the same system as the HOOMD-blue reference run in `hoomd/`. From the repo root (or anywhere):
 
 ```
-./submit.sh mips_rho055_fa2.txt mips_rho055_fa2      # 1. run → runs/mips_rho055_fa2/ (a few minutes)
-./check_run.sh runs/mips_rho055_fa2                  # 2. expects 106 frames of 2500 particles
-./render_mips.sh runs/mips_rho055_fa2                # 3. PNGs → runs/mips_rho055_fa2/png/mips/
-./render_mips.sh runs/mips_rho055_fa2 ../hoomd/workspace/<job id>/MIPS.gsd   # + HOOMD, same settings
+./run_mips.sh                     # build md_sim, run, check, render → production_runs/mips_rho055_fa2/
+./run_mips.sh my_rerun            # another run name (existing run folders are never overwritten)
+./run_mips.sh mips_rho055_fa2 hoomd/workspace/<job id>/MIPS.gsd   # also render the HOOMD run
 ```
+
+Runs go into `production_runs/<run name>/` (created if needed; ignored by git, ~130 MB per run). Each run folder holds `params.txt`, `run_info.txt`, `<run name>.out` (every parameter, then a progress line `step <step>/<total>` every `print_freq` steps), the `xyz/`, `gsd/` and `lammps/` trajectories and `png/mips/`. To do the steps by hand from `examples/`, set `RUNS_DIR`, e.g. `RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2` (add `--slurm` on a cluster), then `./check_run.sh` and `./render_mips.sh` on `../production_runs/mips_rho055_fa2`. Without `RUNS_DIR`, `submit.sh` still writes to `examples/runs/`.
 
 `render_mips.sh` draws the positions, the orientations (shaded by $\theta$, with unit arrows) and every 10th frame for a movie, at step 210000 by default (`./render_mips.sh <run> <MIPS.gsd> <step>` picks another; use a multiple of 2000). Given a HOOMD `MIPS.gsd`, it draws the same pictures from that file too.
 

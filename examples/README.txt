@@ -16,24 +16,34 @@ tools/render_frame.py run/gsd/traj.gsd --list                   # what this file
 ### creds to Claude for expanding visualization code options.
 
 # MIPS run: rho = 0.55, F_a = 2 (comparison with the HOOMD-blue run in hoomd/)
-All from the repo root. The run takes a few minutes on a laptop (2500 particles, 210000 steps).
+Runs go into production_runs/<run name>/ in the repo root (made if needed), not examples/.
+It takes a few minutes on a laptop (2500 particles, 210000 steps).
 
-1. Build md_sim (Release; once, or after code changes)
+All in one (from anywhere): build, run, check, render
+    ./run_mips.sh                                  # -> production_runs/mips_rho055_fa2/
+    ./run_mips.sh my_rerun                         # another run name (folders are never overwritten)
+    ./run_mips.sh mips_rho055_fa2 hoomd/workspace/<job>/MIPS.gsd   # also render HOOMD, same settings
+
+Or step by step:
+1. Build md_sim (Release; once, or after code changes), from the repo root
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build --target md_sim -j
 
-2. Run (from examples/; the run name keeps the folder name fixed)
+2. Run, from examples/. RUNS_DIR picks the folder (default examples/runs/)
     cd examples
-    ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2     # -> runs/mips_rho055_fa2/
-    ./submit.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2   # on a cluster instead
+    RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
+    RUNS_DIR=../production_runs ./submit.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2   # on a cluster
 
 3. Check it
-    ./check_run.sh runs/mips_rho055_fa2                 # expects 106 frames of 2500
+    ./check_run.sh ../production_runs/mips_rho055_fa2      # expects 106 frames of 2500
 
-4. Render (PNGs into runs/mips_rho055_fa2/png/mips/)
-    ./render_mips.sh runs/mips_rho055_fa2                                  # md_sim only
-    ./render_mips.sh runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd  # + HOOMD, same settings
-    ./render_mips.sh runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd 100000   # another step
+4. Render (PNGs into production_runs/mips_rho055_fa2/png/mips/)
+    ./render_mips.sh ../production_runs/mips_rho055_fa2                                     # md_sim only
+    ./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd   # + HOOMD
+    ./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job>/MIPS.gsd 100000   # another step
+
+Each run folder has params.txt, run_info.txt, <run name>.out (parameters and a
+progress line every print_freq steps), xyz/, gsd/, lammps/ and png/.
 
 ## Parameters (mips_rho055_fa2.txt) vs. hoomd/
 Same: N = 2500, rho = 0.55 (L = 67.42), sigma = epsilon = gamma = mass = 1,

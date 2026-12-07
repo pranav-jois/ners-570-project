@@ -20,6 +20,7 @@ MD_sims/app/md_sim
 # examples
 hoomd/workspace/
 examples/runs/
+# md_sim production runs (~130 MB each)
 production_runs/
 
 # images/movies from the visualization scripts, if saved outside runs/
