@@ -1,6 +1,6 @@
-# Runs
-./submit.sh params.txt            # run locally
-./check_run.sh runs/<name>        # check a finished run
+# Run example that forms mips:
+./example_simulation.sh mips_rho055_fa2.txt mips_rho055_fa2
+
 
 # Vizualization
 ./visualize.sh runs/<name> [step] 			# black-and-white PNGs into runs/<name>/png/

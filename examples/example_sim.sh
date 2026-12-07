@@ -2,17 +2,15 @@
 
 ## Set up and run an md_sim simulation from a parameter file.
 #
-# Locally:     ./submit.sh [params file] [run name]
-# Slurm:       ./submit.sh --slurm [params file] [run name]
+# Locally:     ./example_sim.sh [params file] [run name]
+# Slurm:       ./example_sim.sh --slurm [params file] [run name]
 # NOTE: TO DO: Not yet generalized for greatlakes
 #
 #   params file   defaults to params.txt
 #   run name      defaults to <params file name>_<date>_<time>
-#
-# Runs go into examples/runs/ unless RUNS_DIR is set, e.g.
-#   RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
-# (a relative RUNS_DIR is taken from where you run the command; it is created
-# if it does not exist)
+
+## Submit example with:
+#   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
 
 ## What it does:
 # 1. Creates <RUNS_DIR>/<run name>/
@@ -53,7 +51,7 @@ if [[ "${1:-}" == "--slurm" ]]; then
         set -- "$(pwd)/${1}" "${@:2}"
     fi
     cd "${EXAMPLES_DIR}"
-    sbatch --export=ALL "${EXAMPLES_DIR}/submit.sh" "$@"   # passes RUNS_DIR on
+    sbatch --export=ALL "${EXAMPLES_DIR}/example_sim.sh" "$@"   # passes RUNS_DIR on
     exit 0
 fi
 
