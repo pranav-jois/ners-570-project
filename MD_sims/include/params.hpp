@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,8 @@ struct SimParams {
                                     // kinetic energy and moment of inertia;
                                     // the dynamics are overdamped)
     int output_freq = 1000;         // trajectory output frequency
+    int print_freq = 5000;          // progress line every this many steps
+                                    // (0 = no progress lines)
     unsigned long seed = 1;         // random number seed
 
     // Output: every format in output_formats is written to
@@ -34,6 +37,9 @@ struct SimParams {
     // read "key = value" from file. '#' indicates comments (which can either
     // be on their own line or at the end of the line)
     static SimParams from_file(const std::string& path);
+
+    // every parameter (and the derived box side and F_a), one per line
+    void print(std::ostream& out) const;
 
     // side length of the square box that gives N particles at density rho
     double box_length() const {

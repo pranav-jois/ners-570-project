@@ -21,6 +21,7 @@ seed          = 12345    # RNG seed (same seed -> same run)
 
 ## Output
 output_freq = 1000              # write a frame every this many steps (> 0)
+print_freq     = 5000    # progress line every this many steps (0 = none)
 output_dir     = .                 # must exist; relative to the run directory
 output_name    = traj              # file name without extension
 output_formats = xyz gsd lammps    # any of these; each gets its own folder:

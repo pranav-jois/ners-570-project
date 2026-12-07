@@ -15,7 +15,7 @@ int main(int argc, char** argv) {
 
     try {
         md::Simulation sim(md::SimParams::from_file(argv[1]));
-        sim.run();
+        sim.run(&std::cout);   // parameters + progress to stdout
     } catch (const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";
         return 1;

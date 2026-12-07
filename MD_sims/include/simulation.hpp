@@ -1,5 +1,6 @@
 #pragma once
 
+#include <iosfwd>
 #include <random>
 
 #include "box.hpp"
@@ -15,7 +16,9 @@ class Simulation {
 
 public:
     explicit Simulation(const SimParams& params);
-    void run();
+    // Run every timestep. With a log stream: print the parameters first,
+    // then "step <step>/<num_timesteps>" every print_freq steps.
+    void run(std::ostream* log = nullptr);
 
     // Fill every per-particle force/energy/velocity array for the current
     // positions: cell list -> WCA -> active force -> overdamped velocity.

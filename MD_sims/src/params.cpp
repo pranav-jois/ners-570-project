@@ -1,6 +1,8 @@
 #include "params.hpp"
 
 #include <fstream>
+#include <iomanip>
+#include <ostream>
 #include <stdexcept>
 
 namespace md {
@@ -73,6 +75,8 @@ SimParams SimParams::from_file(const std::string& path) {
                 params.Pe = std::stod(val);
             } else if (key == "output_freq") {
                 params.output_freq = std::stoi(val);
+            } else if (key == "print_freq") {
+                params.print_freq = std::stoi(val);
             } else if (key == "D_r") {
                 params.D_r = std::stod(val);
             } else if (key == "gamma") {
@@ -119,6 +123,11 @@ SimParams SimParams::from_file(const std::string& path) {
                                  ": output_freq must be positive, got " +
                                  std::to_string(params.output_freq));
     }
+    if (params.print_freq < 0) {
+        throw std::runtime_error(path +
+                                 ": print_freq cannot be negative, got " +
+                                 std::to_string(params.print_freq));
+    }
     if (params.rho <= 0) {
         throw std::runtime_error(path + ": rho must be positive, got " +
                                  std::to_string(params.rho));
@@ -164,6 +173,40 @@ SimParams SimParams::from_file(const std::string& path) {
     }
 
     return params;
+}
+
+void SimParams::print(std::ostream& out) const {
+    std::string formats;
+    for (const TrajFormat f : output_formats) {
+        formats += (formats.empty() ? "" : " ") + format_name(f);
+    }
+    const auto row = [&out](const char* key, const auto& value,
+                            const char* note = "") {
+        out << "  " << std::left << std::setw(15) << key << "= " << value
+            << note << "\n" << std::right;
+    };
+    out << "Parameters\n";
+    row("N", N);
+    row("rho", rho);
+    row("sigma", sigma);
+    row("epsilon", epsilon);
+    row("Pe", Pe);
+    row("D_r", D_r);
+    row("gamma", gamma);
+    row("mass", mass);
+    row("dt", dt);
+    row("num_timesteps", num_timesteps);
+    row("seed", seed);
+    row("output_freq", output_freq);
+    row("print_freq", print_freq);
+    row("output_dir", output_dir);
+    row("output_name", output_name);
+    row("output_formats", formats);
+    out << "Derived\n";
+    row("box side L", box_length(), "   (sqrt(N / rho))");
+    row("F_a", active_force(), "   (Pe * D_r * gamma * sigma)");
+    row("total time", num_timesteps * dt, "   (num_timesteps * dt)");
+    out << std::flush;
 }
 
 }  // namespace md

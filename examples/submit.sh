@@ -11,7 +11,8 @@
 ## What it does:
 # 1. Creates runs/<run name>/ next to this script
 # 2. Copies the parameter file into it (to document every run's inputs)
-# 3. Runs md_sim inside that directory, so the trajectory and log land there
+# 3. Runs md_sim inside that directory, so the trajectory lands there and
+#    everything md_sim prints is logged to <run name>.out
 
 set -euo pipefail
 
@@ -90,7 +91,7 @@ cd "${RUN_DIR}"
 
 START=$(date +%s)
 set +e
-"${EXE}" params.txt 2>&1 | tee sim.log
+"${EXE}" params.txt 2>&1 | tee "${RUN_NAME}.out"
 STATUS=${PIPESTATUS[0]}
 set -e
 END=$(date +%s)
@@ -102,7 +103,7 @@ END=$(date +%s)
 } >> "${RUN_DIR}/run_info.txt"
 
 if [[ ${STATUS} -ne 0 ]]; then
-    echo ">> md_sim failed (exit ${STATUS}); see ${RUN_DIR}/sim.log" >&2
+    echo ">> md_sim failed (exit ${STATUS}); see ${RUN_DIR}/${RUN_NAME}.out" >&2
     exit "${STATUS}"
 fi
 
