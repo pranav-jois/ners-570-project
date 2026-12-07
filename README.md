@@ -1,60 +1,5 @@
 # NERS Project
 
-## Compilation and testing:
-`cmake . -B build`
-
-`cd build`
-
-`make`
-
-`ctest --output-on-failure`
-
----
-
-## Output
-
-Set in the parameter file (see `examples/params.txt`):
-
-```
-output_dir     = .                 # must exist
-output_name    = traj
-output_formats = xyz gsd lammps    # any subset
-```
-
-Each format is written to its own folder, one frame every `output_freq` steps (plus step 0):
-
-| File | Contents |
-|---|---|
-| `xyz/traj.xyz` | positions only (extended XYZ; box and step in the comment line) |
-| `gsd/traj.gsd` | HOOMD schema (position, orientation, velocity, mass, diameter, moment_inertia) plus `log/particles/*`: tag, theta, momentum, force, wca_force, active_force, wca_energy, kinetic_energy, energy, virial; and `log/*`: time, potential/kinetic/total energy, momentum, net_force, net_wca_force, mean_active_force, polar_order, virial_pressure |
-| `lammps/traj.lammpstrj` | columns `id type x y z mux muy muz theta vx vy vz px py pz fx fy fz f_wca_x f_wca_y f_act_x f_act_y f_act pe_wca ke etot virial mass diameter inertia` (`fx, fy` = WCA + active) |
-| `lammps/traj.thermo` | one row per frame of the whole-system values above |
-
-The active force magnitude is $F_a = \mathrm{Pe}\, D_r\, \gamma\, \sigma$. Velocities are the overdamped $\mathbf{v} = (\mathbf{F}_{\mathrm{WCA}} + \mathbf{F}_a)/\gamma$; momentum and kinetic energy use `mass`; the moment of inertia is that of a disk, $m\sigma^2/8$. The GSD file is written without external libraries and opens with `gsd.hoomd.open(...)` or OVITO.
-
-`test_output_formats_unit_test` runs short simulations at several (Pe, D_r, γ, σ) and checks that every particle in every frame of the GSD and LAMMPS files has $|\mathbf{F}_a| = \mathrm{Pe}\, D_r\, \gamma\, \sigma$ along $(\cos\theta, \sin\theta)$.
-
-### Visualizing a frame
-
-`tools/render_frame.py` draws one frame (or many) from any of the three files as a black-and-white PNG: disks at their real size with periodic images, optionally shaded by a per-particle quantity (greyscale color bar) and/or with an arrow per particle for a vector quantity. It needs `python3` with `numpy` and `matplotlib`.
-
-```
-tools/render_frame.py run/xyz/traj.xyz                                   # positions, last frame
-tools/render_frame.py run/gsd/traj.gsd --step 5000 --color speed --arrows active_force
-tools/render_frame.py run/lammps/traj.lammpstrj --color wca_energy --log --arrows force
-tools/render_frame.py run/gsd/traj.gsd --all --arrows orientation --unit-arrows --out movie/f_{frame:04d}.png
-tools/render_frame.py run/gsd/traj.gsd --list                            # what can be plotted
-```
-
-- Frames: `--frame K` (negative counts from the end; default last), `--step S`, or `--all [--every K]`.
-- `--color`: `speed theta energy wca_energy kinetic_energy virial ...`, a vector name for its magnitude (`force`), or `force_x`/`force_y`. Options: `--log`, `--vmin/--vmax`, `--cmap gray_r|gray`.
-- `--arrows`: `orientation velocity force wca_force active_force momentum`. By default the 95th-percentile arrow is 1.5 diameters long and arrows longer than 3 diameters are capped (the key says how many). Use `--arrow-scale X` for a fixed scale when comparing frames, or `--unit-arrows` to show direction only.
-- Images go to `png/` next to the `xyz/`, `gsd/` and `lammps/` folders unless `--out` is given.
-
-`examples/visualize.sh <run dir>` renders a set of standard images from a run, and `examples/visualize_example.py` shows the same from Python (`Trajectory`, `Frame`, `render`). `test_render_frame` (run by `ctest` when numpy and matplotlib are installed) also reads the GSD file with this separate Python reader and checks it agrees with the LAMMPS and XYZ files.
-
----
-
 ## Parallel Implementation of Dry Active Matter Simulations
 
 The objective of this project is to simulate 2D dry active matter systems and perform structural analysis on the resulting collective behavior. Systems of active matter consist of a large number of particles which are individually self-driven. Such systems are inherently out of thermal equilibrium and exhibit a wide range of counterintuitive phenomena. Unlike passively driven particles, self-driven particles interacting with each other under purely repulsive potentials can separate into phases, a phenomenon known as **motility-induced phase separation (MIPS)** [[1]](#references).
@@ -142,6 +87,68 @@ where $\delta(\mathbf{x})$ is a unitless measure of overdensity.
 ## Parallelization
 
 With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is handled with **MPI**.
+
+---
+
+## Compilation and testing:
+```
+cmake . -B build
+cd build
+make
+ctest --output-on-failure
+```
+
+## Running the example code:
+run from `examples/`:
+
+```
+./submit.sh params.txt my_test          # 1. run the sim → runs/my_test/
+./check_run.sh runs/my_test             # 2. sanity-check frames, N, no NaNs
+python visualize_example.py runs/my_test   # 3. render it
+```
+---
+
+## Output
+
+Set in the parameter file (see `examples/params.txt`):
+
+```
+output_dir     = .                 # must exist
+output_name    = traj
+output_formats = xyz gsd lammps    # any subset
+```
+
+Each format is written to its own folder, one frame every `output_freq` steps (plus step 0):
+
+| File | Contents |
+|---|---|
+| `xyz/traj.xyz` | positions only (extended XYZ; box and step in the comment line) |
+| `gsd/traj.gsd` | HOOMD schema (position, orientation, velocity, mass, diameter, moment_inertia) plus `log/particles/*`: tag, theta, momentum, force, wca_force, active_force, wca_energy, kinetic_energy, energy, virial; and `log/*`: time, potential/kinetic/total energy, momentum, net_force, net_wca_force, mean_active_force, polar_order, virial_pressure |
+| `lammps/traj.lammpstrj` | columns `id type x y z mux muy muz theta vx vy vz px py pz fx fy fz f_wca_x f_wca_y f_act_x f_act_y f_act pe_wca ke etot virial mass diameter inertia` (`fx, fy` = WCA + active) |
+| `lammps/traj.thermo` | one row per frame of the whole-system values above |
+
+The active force magnitude is $F_a = \mathrm{Pe}\, D_r\, \gamma\, \sigma$. Velocities are the overdamped $\mathbf{v} = (\mathbf{F}_{\mathrm{WCA}} + \mathbf{F}_a)/\gamma$; momentum and kinetic energy use `mass`; the moment of inertia is that of a disk, $m\sigma^2/8$. The GSD file is written without external libraries and opens with `gsd.hoomd.open(...)` or OVITO.
+
+`test_output_formats_unit_test` runs short simulations at several (Pe, D_r, γ, σ) and checks that every particle in every frame of the GSD and LAMMPS files has $|\mathbf{F}_a| = \mathrm{Pe}\, D_r\, \gamma\, \sigma$ along $(\cos\theta, \sin\theta)$.
+
+### Visualizing a frame
+
+`tools/render_frame.py` draws one frame (or many) from any of the three files as a black-and-white PNG: disks at their real size with periodic images, optionally shaded by a per-particle quantity (greyscale color bar) and/or with an arrow per particle for a vector quantity. It needs `python3` with `numpy` and `matplotlib`.
+
+```
+tools/render_frame.py run/xyz/traj.xyz                                   # positions, last frame
+tools/render_frame.py run/gsd/traj.gsd --step 5000 --color speed --arrows active_force
+tools/render_frame.py run/lammps/traj.lammpstrj --color wca_energy --log --arrows force
+tools/render_frame.py run/gsd/traj.gsd --all --arrows orientation --unit-arrows --out movie/f_{frame:04d}.png
+tools/render_frame.py run/gsd/traj.gsd --list                            # what can be plotted
+```
+
+- Frames: `--frame K` (negative counts from the end; default last), `--step S`, or `--all [--every K]`.
+- `--color`: `speed theta energy wca_energy kinetic_energy virial ...`, a vector name for its magnitude (`force`), or `force_x`/`force_y`. Options: `--log`, `--vmin/--vmax`, `--cmap gray_r|gray`.
+- `--arrows`: `orientation velocity force wca_force active_force momentum`. By default the 95th-percentile arrow is 1.5 diameters long and arrows longer than 3 diameters are capped (the key says how many). Use `--arrow-scale X` for a fixed scale when comparing frames, or `--unit-arrows` to show direction only.
+- Images go to `png/` next to the `xyz/`, `gsd/` and `lammps/` folders unless `--out` is given.
+
+`examples/visualize.sh <run dir>` renders a set of standard images from a run, and `examples/visualize_example.py` shows the same from Python (`Trajectory`, `Frame`, `render`). `test_render_frame` (run by `ctest` when numpy and matplotlib are installed) also reads the GSD file with this separate Python reader and checks it agrees with the LAMMPS and XYZ files.
 
 ---
 
