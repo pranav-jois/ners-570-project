@@ -158,3 +158,8 @@ tools/render_frame.py run/gsd/traj.gsd --list                            # what 
 2. J. D. Weeks, D. Chandler, and H. C. Andersen, "Role of Repulsive Forces in Determining the Equilibrium Structure of Simple Liquids," *J. Chem. Phys.* **54**, 5237 (1971).
 3. HOOMD-blue documentation, active matter tutorial.
 4. G. Maruyama, "Continuous Markov processes and stochastic equations," *Rend. Circ. Mat. Palermo* **4**, 48–90 (1955).
+
+---
+## AI acknowlegement
+
+AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The one documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). AI was not used to produce the simulation physics, the parallel algorithms or the validation results.
