@@ -1,8 +1,8 @@
 #include <cmath>
 #include <random>
 
-#include "integrate.hpp
-"
+#include "integrate.hpp"
+
 namespace md {
 
 namespace {

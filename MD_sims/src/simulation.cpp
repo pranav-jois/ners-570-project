@@ -26,10 +26,12 @@ Simulation::Simulation(const SimParams& params)
       cells_(params.box_length(), params.box_length(),
              wca_cutoff(params.sigma)),
       writer_(writer_options(params)) {
-	  initialize(particles_, box_, params_);
-	  
-	  std::seed_seq seq{params_.seed, 1ul};
-	  rng_.seed(seq);
+    initialize(particles_, box_, params_);
+
+    // initialize() seeds its own engine with params.seed; mix in a second
+    // value so the noise stream is not a copy of the initial angle stream
+    std::seed_seq seq{params_.seed, 1ul};
+    rng_.seed(seq);
 }
 
 void Simulation::compute_forces() {
@@ -55,15 +57,13 @@ void Simulation::run() {
     write_frame(0);  // write initial traj
 
     for (int step = 1; step <= params_.num_timesteps; step++) {
-        // function not implemented here yet. Uses the forces at the current
-        // positions (fx_wca/fy_wca = WCA, fax/fay = active; vx/vy = their sum/gamma)
-        evolve_particles(particles_, box_, params_);
+        // Euler-Maruyama step using the forces at the current positions
+        // (fx_wca/fy_wca = WCA, fax/fay = active; vx/vy = their sum/gamma)
+        evolve_particles(particles_, box_, params_, rng_);
 
         // forces at the new positions: used to write this step and to
         // integrate the next one
         compute_forces();
-
-		evolve_particles(particles_, box_, params_, rng_);
 
         // write traj periodically (specified in params)
         if (step % params_.output_freq == 0) {
