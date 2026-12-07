@@ -1,17 +1,36 @@
 #!/usr/bin/env bash
+#
+# Slurm settings for --slurm (University of Michigan Great Lakes). sbatch
+# reads these; locally they are ordinary comments. Override any of them on
+# the command line through SBATCH_* variables, e.g.
+#   SBATCH_ACCOUNT=other_account SBATCH_TIMELIMIT=04:00:00 ./example_sim.sh --slurm ...
+#SBATCH --account=ners570f26_class
+#SBATCH --partition=standard
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=4G
+#SBATCH --time=01:00:00
 
 ## Set up and run an md_sim simulation from a parameter file.
 #
 # Locally:     ./example_sim.sh [params file] [run name]
 # Slurm:       ./example_sim.sh --slurm [params file] [run name]
-# NOTE: TO DO: Not yet generalized for greatlakes
 #
 #   params file   defaults to params.txt
 #   run name      defaults to <params file name>_<date>_<time>
-
+#
 ## Submit example with:
 #   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
-
+#
+## On Great Lakes (account ners570f26_class, partition standard), from examples/:
+#   module load gcc cmake          # once per login, then build (see README.txt)
+#   RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
+#   squeue --me                    # watch the job
+# The job is named after the run, and Slurm's own log goes to
+# <RUNS_DIR>/slurm-<run name>-<job id>.out (md_sim's log is in the run folder).
+# The modules loaded when you submit are passed on to the job (--export=ALL).
+#
 ## What it does:
 # 1. Creates <RUNS_DIR>/<run name>/
 # 2. Copies the parameter file into it (to document every run's inputs)
@@ -46,12 +65,31 @@ if [[ "${1:-}" == "--slurm" ]]; then
         echo "error: sbatch not found (are you on a cluster login node?)" >&2
         exit 1
     fi
-    # make the params path absolute too, then submit from examples/
-    if [[ -n "${1:-}" && "${1}" != /* ]]; then
-        set -- "$(pwd)/${1}" "${@:2}"
+    # check everything now rather than in the queue: params file, run name,
+    # run folder, executable
+    SUB_PARAMS="${1:-params.txt}"
+    [[ "${SUB_PARAMS}" == /* ]] || SUB_PARAMS="$(pwd)/${SUB_PARAMS}"
+    if [[ ! -f "${SUB_PARAMS}" ]]; then
+        echo "error: parameter file not found: ${SUB_PARAMS}" >&2
+        exit 1
     fi
+    SUB_NAME="$(basename "${SUB_PARAMS}")"
+    SUB_RUN="${2:-${SUB_NAME%.*}_$(date +%Y%m%d_%H%M%S)}"
+    if [[ -e "${RUNS_DIR}/${SUB_RUN}" ]]; then
+        echo "error: run directory already exists: ${RUNS_DIR}/${SUB_RUN}" >&2
+        exit 1
+    fi
+    if [[ ! -x "${EXE}" ]]; then
+        echo "error: md_sim not found in ${BUILD_DIR}; build it first" >&2
+        exit 1
+    fi
+    mkdir -p "${RUNS_DIR}"
+    # submit from examples/, so the job finds this folder as SLURM_SUBMIT_DIR
     cd "${EXAMPLES_DIR}"
-    sbatch --export=ALL "${EXAMPLES_DIR}/example_sim.sh" "$@"   # passes RUNS_DIR on
+    sbatch --export=ALL \
+        --job-name="${SUB_RUN}" \
+        --output="${RUNS_DIR}/slurm-${SUB_RUN}-%j.out" \
+        "${EXAMPLES_DIR}/example_sim.sh" "${SUB_PARAMS}" "${SUB_RUN}"   # passes RUNS_DIR on
     exit 0
 fi
 

@@ -115,6 +115,20 @@ python3 visualize_example.py runs/my_test   #    or from Python
 
 `example_sim.sh [--slurm] [params file] [run name]` makes `<RUNS_DIR>/<run name>/` (default `examples/runs/`; it never overwrites a run folder), copies the parameter file in as `params.txt`, runs `md_sim` there and logs everything to `<run name>.out`, and writes host, git commit, wall time and exit code to `run_info.txt`. Add `--slurm` to submit the same script with `sbatch`.
 
+### On Great Lakes (Slurm)
+
+`example_sim.sh --slurm` submits the same script with `sbatch`. Its `#SBATCH` lines use the class account `ners570f26_class`, partition `standard`, 1 core, 4 GB and 1 hour; override any of them with `SBATCH_*` variables (e.g. `SBATCH_TIMELIMIT=04:00:00`). From a login node:
+
+```
+module load gcc cmake                              # every login
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+cd examples
+RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
+squeue --me
+```
+
+It checks the parameter file, run name and executable before submitting. The job is named after the run, Slurm's log goes to `<RUNS_DIR>/slurm-<run name>-<job id>.out` and `md_sim`'s log is in the run folder as usual. For HOOMD, activate the conda environment and run `row submit` in `hoomd/`; `hoomd/workflow.toml` uses the same account.
+
 ## MIPS validation run ($\rho = 0.55$, $F_a = 2$)
 
 `examples/mips_rho055_fa2.txt` is the same system as the HOOMD-blue reference run in `hoomd/`. Both run to step 200000 and write a frame every 1000 steps (201 frames), so every `md_sim` frame has a HOOMD frame at the same step.

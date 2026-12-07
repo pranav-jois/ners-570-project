@@ -51,6 +51,21 @@ md_sim takes a few minutes on a laptop.
    200000 orientation, active_force, wca_energy and speed_velocity (fixed color
    ranges and arrow scales, so the two compare); every 10th frame in *_movie/.
 
+# Great Lakes (Slurm; class account ners570f26_class, partition standard)
+From a login node, in the repo:
+    module load gcc cmake                       # every login (or add to ~/.bashrc)
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+    cd examples
+    RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
+    squeue --me                                 # watch it; Slurm's log is
+                                                # ../production_runs/slurm-mips_rho055_fa2-<job id>.out
+The #SBATCH lines at the top of example_sim.sh set the account, partition,
+1 core, 4 GB and 1 hour (the MIPS run needs a few minutes). Override any of
+them with SBATCH_* variables, e.g. SBATCH_TIMELIMIT=04:00:00 ./example_sim.sh --slurm ...
+HOOMD: conda activate ners_project, then `row submit` in hoomd/ uses the same
+account (hoomd/workflow.toml). Render with a Python that has numpy and
+matplotlib (e.g. the same conda environment).
+
 Each run folder has params.txt, run_info.txt, <run name>.out (parameters and a
 progress line every print_freq steps), xyz/, gsd/, lammps/ and png/.
 

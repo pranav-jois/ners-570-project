@@ -62,6 +62,29 @@ A finished run folder looks like::
    ├── lammps/traj.thermo
    └── png/                       images from visualize.sh
 
+On Great Lakes
+^^^^^^^^^^^^^^
+
+The ``#SBATCH`` lines at the top of ``example_sim.sh`` set the class account
+``ners570f26_class``, partition ``standard``, 1 core, 4 GB and 1 hour. Override
+any of them with ``SBATCH_*`` variables (e.g.
+``SBATCH_TIMELIMIT=04:00:00 ./example_sim.sh --slurm ...``). From a login
+node:
+
+.. code-block:: bash
+
+   module load gcc cmake                       # every login
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+   cd examples
+   RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
+   squeue --me
+
+The parameter file, run name and executable are checked before submitting.
+The job is named after the run and Slurm's own log goes to
+``<RUNS_DIR>/slurm-<run name>-<job id>.out``. For HOOMD, activate the conda
+environment and run ``row submit`` in ``hoomd/``; ``hoomd/workflow.toml`` uses
+the same account.
+
 Parameter file
 --------------
 
