@@ -26,9 +26,9 @@ Quick start
    ctest --test-dir build --output-on-failure
 
    cd examples
-   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
-   ./check_run.sh runs/mips_rho055_fa2
-   ./visualize.sh runs/mips_rho055_fa2
+   ./example_sim.sh params.txt my_test     # 400 particles, 200000 steps: about 20 s
+   ./check_run.sh runs/my_test
+   ./visualize.sh runs/my_test             # images in runs/my_test/png/
 
 .. toctree::
    :maxdepth: 2

@@ -75,7 +75,8 @@ Building this documentation
    sphinx-build -W --keep-going -b html docs docs/_build/html
 
 Then open ``docs/_build/html/index.html``. ``-W`` turns warnings into errors,
-the same as CI.
+the same as CI. You only need this to preview changes: every push to ``main``
+publishes the docs at https://pranav-jois.github.io/ners-570-project/.
 
 Continuous integration
 ----------------------
@@ -83,9 +84,10 @@ Continuous integration
 =================================  ===========================================
 Workflow                           What it does
 =================================  ===========================================
-``.github/workflows/ci.yml``       build, ``ctest``, run and check an example
-                                   simulation, render it
+``.github/workflows/ci.yml``       build, ``ctest``, run and check the quick
+                                   example (``examples/params.txt``), render it
 ``.github/workflows/style.yml``    pre-commit hooks
-``.github/workflows/docs.yml``     build these docs with warnings as errors;
-                                   on ``main``, publish them to GitHub Pages
+``.github/workflows/docs.yml``     render ``framework.puml``, build these
+                                   docs with warnings as errors; on ``main``,
+                                   publish them to GitHub Pages
 =================================  ===========================================

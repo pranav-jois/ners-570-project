@@ -3,7 +3,7 @@
 #
 # Usage:   ./visualize.sh <run directory> [step]
 #
-#   run directory   e.g. runs/ci_example (made by ./submit.sh)
+#   run directory   e.g. runs/ci_example (made by ./example_sim.sh)
 #   step            timestep to draw; default = the last frame
 #
 # Images go to <run directory>/png/. Every command below is a stand-alone

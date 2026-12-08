@@ -16,13 +16,17 @@ def grid(gridspec):
 gridspec = {
     "N_dup":    range(1),   # Number of duplicates
     "rho_i":    [0.3],      # Initial density
-    "rho_f":    [0.55],        # Final density to achieve MIPS
+    "rho_f":    [0.55],     # Final density to achieve MIPS
     "Pe":       [20],       # To be used to calculate fA
-    "D_r":      [0.1],     # Rotational diffusion coefficient
+    "D_r":      [0.1],      # Rotational diffusion coefficient
     "dt":       [0.001],    # Integration timestep
-    "kT":       [0.2],      # Simulation Temperature
-    "equiltime":    [10000],  # Time to equilibrate system
-    "runtime":      [200000],  # Time to run simulation to achieve MIPS
+    "kT":       [0.2],      # Not used: OverdampedViscous adds no thermal noise
+    "equiltime":    [10000],   # Steps at rho_i before compressing
+    "compresstime": [20000],   # Steps to compress from rho_i to rho_f
+                               # (so rho_f is reached at step 30000)
+    "runtime":      [200000],  # Last step (same as md_sim's num_timesteps)
+    "output_freq":  [1000],    # GSD frame every this many steps (as md_sim):
+                               # 201 frames, step 0 included
 }
 
 if __name__ == "__main__":

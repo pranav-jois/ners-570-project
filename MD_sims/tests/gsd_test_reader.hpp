@@ -43,20 +43,17 @@ public:
         }
 
         // name list
-        const std::uint64_t nl_end =
-            header_.namelist_location +
-            header_.namelist_allocated_entries * md::kGsdNameSize;
-        if (nl_end > bytes_.size()) fail("name list past end of file");
-        for (std::uint64_t i = 0; i < header_.namelist_allocated_entries;
-             i++) {
-            char name[md::kGsdNameSize + 1] = {0};
-            std::memcpy(name,
-                        bytes_.data() + header_.namelist_location +
-                            i * md::kGsdNameSize,
-                        md::kGsdNameSize);
-            if (name[0] == 0) break;
-            names_.emplace_back(name);
-        }
+		const char* nl = bytes_.data() + header_.namelist_location;
+
+		const std::uint64_t nl_bytes =
+			header_.namelist_allocated_entries * md::kGsdNameSize;
+		if (nl_bytes == 0 || nl[nl_bytes - 1] != 0) fail("name list not null-terminated");
+
+		for (std::uint64_t i = 0; i < nl_bytes && nl[i] != 0;) {
+			const std::string name(nl + i);
+			names_.push_back(name);
+			i += name.size() + 1;
+		}
 
         // index
         const std::uint64_t idx_end =

@@ -1,34 +1,29 @@
-# MIPS validation run: the same system as the HOOMD-blue
-# reference in hoomd/ (rho = 0.55, F_a = 2). See README.txt, "MIPS run".
-# Run it with:   ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2
-#
-# Every parameter that can be 1 is 1 (sigma, epsilon, gamma, mass, seed).
-# D_r cannot: HOOMD uses D_r = 0.1, and D_r sets the persistence length
-# l_p = F_a / (gamma * D_r) = 20 sigma that drives MIPS. With D_r = 1 the
-# particles would turn after ~2 sigma and the system would not phase separate.
-# Pe = 20 then gives F_a = Pe * D_r * gamma * sigma = 20 * 0.1 * 1 * 1 = 2.
+# Quick example: a small run (400 particles, 200000 steps) that takes well
+# under a minute. Used by CI and the Quick start. Run it with:
+#   ./example_sim.sh params.txt my_test
+# Same step count and output frequency as the MIPS run (mips_rho055_fa2.txt),
+# but 400 particles in a small box instead of 2500.
 
 ## System set up
-N   = 2500           # 50 x 50, same as HOOMD (m = 50)
-rho = 0.55           # HOOMD rho_f; box side L = sqrt(N / rho) = 67.42 sigma
+N   = 400            # 20 x 20 grid
+rho = 0.5            # box side L = sqrt(N / rho) = 28.28 sigma
 
 ## WCA interaction and active force
-sigma   = 1.0        # HOOMD wca_sigma
-epsilon = 1.0        # HOOMD wca_epsilon
-Pe      = 20.0       # HOOMD Pe
-D_r     = 0.1        # HOOMD D_r (must stay 0.1 to match; see above)
-gamma   = 1.0        # HOOMD gamma
-mass    = 1.0        # HOOMD mass (overdamped: only enters momentum / KE)
+sigma   = 1.0
+epsilon = 1.0
+Pe      = 20.0       # F_a = Pe * D_r * gamma * sigma = 2
+D_r     = 0.1
+gamma   = 1.0
+mass    = 1.0
 
 ## Integration
-dt            = 0.001    # HOOMD dt
-num_timesteps = 200000   # HOOMD's last step: 10000 equilibration, then
-                         # 20000-step chunks while step < 200000 -> 210000
-seed          = 1        # HOOMD seed (different RNG, so not the same noise)
+dt            = 0.001
+num_timesteps = 200000   # t = 200, same length as the MIPS run
+seed          = 1
 
 ## Output
-output_freq    = 5000    # 106 frames; every 10th HOOMD frame (it writes every 200)
-print_freq     = 10000    # progress line every this many steps (0 = none)
+output_freq    = 1000    # 201 frames (step 0 included)
+print_freq     = 10000   # progress line every this many steps (0 = none)
 output_dir     = .
 output_name    = traj
 output_formats = xyz gsd lammps
