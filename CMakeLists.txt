@@ -12,4 +12,33 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CTest)
 enable_testing()
 
+# To build with coverage testing run
+# cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=True
+if(ENABLE_COVERAGE)
+    set(GCOV_TOOL gcov CACHE STRING "gcov matching the compiler")
+    # set compiler flags
+    string(APPEND CMAKE_CXX_FLAGS " -O0 -coverage")
+
+    # find required tools
+    find_program(LCOV lcov REQUIRED)
+    find_program(GENHTML genhtml REQUIRED)
+
+    # add coverage target
+    add_custom_target(coverage
+        # first run the tests so test executables ecist
+        COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR} --output-on-failure
+        # gather data
+        COMMAND ${LCOV} --directory . --capture --output-file coverage.info --gcov-tool ${GCOV_TOOL}
+        # generate report
+        COMMAND ${GENHTML} --demangle-cpp -o coverage coverage.info
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+    )
+    
+endif()
+
 add_subdirectory(MD_sims)
+
+if(ENABLE_COVERAGE)
+    get_property(TESTS GLOBAL PROPERTY MD_TEST_TARGETS)
+    add_dependencies(coverage ${TESTS})
+endif()
