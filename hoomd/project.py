@@ -113,12 +113,12 @@ def Run_implementation(job, communicator):
     print("Running equilibration.")
 
     # Per-particle forces and energies, logged under the same names md_sim
-    
+
     logger = hoomd.logging.Logger(categories=["particle", "constraint", "scalar"])
-    
+
     logger.add(active, quantities =["energy", "energies"])
     logger.add(wca, quantities = ["energy", "energies"])
-    
+
     # A frame every output_freq steps, step 0 included (as md_sim)
     gsd_oper = hoomd.write.GSD(
         trigger=hoomd.trigger.Periodic(output_freq),
