@@ -30,19 +30,19 @@ if(ENABLE_COVERAGE)
 
     # add coverage target
     add_custom_target(coverage
-        # first clean up old .gcda files 
+        # first clean up old .gcda files
         COMMAND ${LCOV} --directory . --zerocounters
         # run the tests so test executables exist
         COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR} --output-on-failure
         # gather data
         COMMAND ${LCOV} --directory . --capture --output-file coverage.info --branch-coverage --mcdc-coverage --gcov-tool ${GCOV_TOOL}
-        # extract only what we want from coverage.info 
+        # extract only what we want from coverage.info
         COMMAND ${LCOV} --extract coverage.info "*/MD_sims/src/*" "*/MD_sims/include/*" --output-file coverage.filtered.info --branch-coverage --mcdc-coverage
         COMMAND ${GENHTML} --demangle-cpp --branch-coverage --mcdc-coverage --function-coverage -o coverage coverage.filtered.info
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         VERBATIM
     )
-    
+
 endif()
 
 add_subdirectory(MD_sims)
