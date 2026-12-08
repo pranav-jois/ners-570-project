@@ -12,8 +12,12 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CTest)
 enable_testing()
 
-# To build with coverage testing run
+# To build with coverage testing run the following from root:
 # cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=True
+
+# macOS users: lcov requires .gcno and .gcda files, not readable/written by Apple's gcov (binary is somewhere like /usr/bin/gcov)
+# macOS users: tell lcov to use Homebrew gcc by passing e.g -DGCOV_TOOL=gcov-16
+
 if(ENABLE_COVERAGE)
     set(GCOV_TOOL gcov CACHE STRING "gcov matching the compiler")
     # set compiler flags
