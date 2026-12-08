@@ -102,6 +102,12 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
+Besides the unit tests of each component, the **free-particle MSD test** checks the dynamics against an exact result: non-interacting active particles swim at $v_0 = F_a/\gamma$ while their direction diffuses with $D_r$, so $\mathrm{MSD}(t) = \frac{2v_0^2}{D_r^2}\left(D_r t - 1 + e^{-D_r t}\right)$. `test_free_particle_msd_unit_test` checks this (and $\langle\cos\Delta\theta\rangle = e^{-D_r t}$) with md_sim's integrator, `test_free_particle_msd` from md_sim's GSD output, and `test_free_particle_msd_hoomd` runs `hoomd/free_particle.py` with the same parameters and compares HOOMD-blue with the exact MSD and with md_sim (skipped if HOOMD-blue is not installed). To see the numbers and a plot of both codes, in the conda environment:
+
+```
+python3 tools/free_particle_msd.py build/MD_sims/app/md_sim --hoomd --plot msd.png
+```
+
 ## Running the example
 
 From `examples/` (400 particles, 200000 steps, a frame every 1000 steps; about 20 s):
