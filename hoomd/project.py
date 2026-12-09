@@ -116,8 +116,8 @@ def Run_implementation(job, communicator):
 
     logger = hoomd.logging.Logger(categories=["particle", "constraint", "scalar"])
 
-    logger.add(active, quantities =["energy", "energies"])
-    logger.add(wca, quantities = ["energy", "energies"])
+    logger.add(active, quantities =["energy", "energies", "forces"])
+    logger.add(wca, quantities = ["energy", "energies", "forces"])
 
     # A frame every output_freq steps, step 0 included (as md_sim)
     gsd_oper = hoomd.write.GSD(
