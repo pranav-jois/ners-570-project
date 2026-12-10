@@ -22,6 +22,9 @@ hoomd/workspace/
 examples/runs/
 # md_sim production runs (~130 MB each)
 production_runs/
+*.signac
+*.row
+hoomd/Run*.out
 
 # images/movies from the visualization scripts, if saved outside runs/
 examples/*.png

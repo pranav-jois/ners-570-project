@@ -17,7 +17,7 @@ What can be plotted
 .. code-block:: console
 
    $ tools/render_frame.py run/gsd/traj.gsd --list
-   run/gsd/traj.gsd: gsd, 41 frames, steps 0..200000, N = 2500, box 67.42 x 67.42
+   run/gsd/traj.gsd: gsd, 201 frames, steps 0..200000, N = 2500, box 67.42 x 67.42
      --color : diameter energy kinetic_energy mass speed tag theta virial wca_energy active_force force momentum orientation velocity wca_force
      --arrows: active_force force momentum orientation velocity wca_force
 
@@ -151,10 +151,12 @@ Scripts
    Renders all of the above (and ``--list`` for each file) into
    ``<run dir>/png/``. Each command in it is a stand-alone example to copy.
 
-``examples/render_mips.sh <run dir> [HOOMD MIPS.gsd] [step]``
-   Positions, orientations and movie frames for the MIPS run, and the same
-   pictures from a HOOMD run when given its GSD file, into
-   ``<run dir>/png/mips/``.
+``examples/render_mips.sh <run dir> [HOOMD MIPS.gsd | none] [step]``
+   For the MIPS run and the HOOMD-blue run (found with ``signac find`` if not
+   given): positions at steps 0, 50000 and 200000, the four pictures above
+   (orientation, active force, WCA energy, speed) at step 200000 with fixed
+   color ranges and arrow scales, and movie frames, into
+   ``<run dir>/png/mips/`` (see :doc:`examples`).
 
 From Python
 -----------

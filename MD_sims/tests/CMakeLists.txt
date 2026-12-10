@@ -9,6 +9,7 @@ MD_sims_add_test(./trajectory_writer_unit_test.cpp)
 MD_sims_add_test(./simulation_unit_test.cpp)
 MD_sims_add_test(./initialize_unit_test.cpp)
 MD_sims_add_test(./output_formats_unit_test.cpp)
+MD_sims_add_test(./free_particle_msd_unit_test.cpp)
 
 # Regenerates the example trajectories in data/visualize/ (not built by
 # default; see data/visualize/README.txt)
@@ -32,9 +33,23 @@ if(Python3_FOUND)
     add_test(NAME test_visualize_unit_test
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_CURRENT_SOURCE_DIR}/visualize_unit_test.py)
+    # Free-particle MSD from md_sim's GSD output vs the exact result
+    # (tools/free_particle_msd.py; the C++ test above checks the integrator
+    # itself), and the same with HOOMD-blue: md_sim vs HOOMD vs exact.
+    # The HOOMD test is reported as skipped when hoomd is not installed.
+    add_test(NAME test_free_particle_msd
+             COMMAND ${Python3_EXECUTABLE}
+                     ${PROJECT_SOURCE_DIR}/tools/free_particle_msd.py
+                     $<TARGET_FILE:md_sim>)
+    add_test(NAME test_free_particle_msd_hoomd
+             COMMAND ${Python3_EXECUTABLE}
+                     ${PROJECT_SOURCE_DIR}/tools/free_particle_msd.py
+                     $<TARGET_FILE:md_sim> --hoomd)
+    set_tests_properties(test_free_particle_msd_hoomd
+                         PROPERTIES SKIP_RETURN_CODE 77)
   else()
-    message(STATUS "numpy/matplotlib not found: skipping test_render_frame "
-                   "and test_visualize_unit_test")
+    message(STATUS "numpy/matplotlib not found: skipping test_render_frame, "
+                   "test_visualize_unit_test and the free-particle MSD tests")
   endif()
 else()
   message(STATUS "python3 not found: skipping test_render_frame and "

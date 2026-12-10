@@ -11,7 +11,7 @@ Repository layout
    │   ├── src/                implementations (same names as the headers)
    │   ├── app/                main.cpp -> the md_sim executable
    │   └── tests/              unit tests and their example data
-   ├── tools/                  Python visualization (render_frame.py) + its test
+   ├── tools/                  Python visualization (render_frame.py), MSD test
    ├── examples/               scripts and parameter files for running md_sim
    ├── hoomd/                  HOOMD-blue reference simulation (for validation)
    ├── docs/                   this documentation (Sphinx)
@@ -57,7 +57,16 @@ File                       Contents
 =========================  ===================================================
 
 ``docs/framework.puml`` is a PlantUML class diagram of how these pieces fit
-together.
+together (``docs/scripts/render_framework.sh`` renders it; the docs workflow
+does this on every build):
+
+.. figure:: _static/images/framework.svg
+   :width: 100%
+   :alt: Class diagram of the md_sim C++ code
+
+   ``Simulation`` owns the parameters, box, particles, cell list and
+   trajectory writer; free functions compute forces, integrate and write
+   whole-system values.
 
 Tests (``MD_sims/tests/``)
 --------------------------
@@ -75,10 +84,16 @@ File                                   Checks
 ``trajectory_writer_unit_test.cpp``    the file writers
 ``output_formats_unit_test.cpp``       :math:`|\mathbf{F}_a| = \mathrm{Pe}\,D_r\,\gamma\,\sigma`
                                        in every frame of the GSD and LAMMPS files
+``free_particle_msd_unit_test.cpp``    MSD and :math:`\langle\cos\Delta\theta\rangle`
+                                       of free active particles against the
+                                       exact results (two parameter sets)
 ``visualize_unit_test.py``             ``render_frame.py`` on the small
                                        trajectories in ``data/visualize/``
 ``tools/test_render_frame.py``         runs ``md_sim`` and checks the three
                                        output formats agree
+``tools/free_particle_msd.py``         free-particle MSD from ``md_sim``'s GSD
+                                       file, and with ``--hoomd`` from
+                                       HOOMD-blue's, against the exact result
 =====================================  =========================================
 
 Examples and tools
@@ -90,6 +105,7 @@ File                                Purpose
 ``examples/example_sim.sh``         set up a run folder and run ``md_sim``
                                     (locally or with ``--slurm``)
 ``examples/check_run.sh``           sanity-check a finished run
+``examples/params.txt``             quick example parameters (about 20 s)
 ``examples/mips_rho055_fa2.txt``    parameter file for the MIPS validation run
 ``examples/visualize.sh``           render a standard set of images of a run
 ``examples/visualize_example.py``   the same from Python
@@ -97,8 +113,11 @@ File                                Purpose
                                     with identical settings
 ``tools/render_frame.py``           render frames from ``.xyz``, ``.gsd`` or
                                     ``.lammpstrj`` files
+``tools/free_particle_msd.py``      free-particle MSD test, md_sim vs HOOMD
 ``hoomd/init.py``                   create the signac state points
 ``hoomd/project.py``                the HOOMD-blue MIPS simulation
+``hoomd/free_particle.py``          HOOMD-blue free active particles (for the
+                                    MSD test)
 ``hoomd/workflow.toml``             row workflow / cluster submission settings
 ==================================  ===========================================
 
@@ -113,5 +132,6 @@ File                               Purpose
 ``*.rst``                          the pages
 ``_static/images/``                example images used in the pages
 ``scripts/make_figures.sh``        regenerate those images from a run
+``scripts/render_framework.sh``    render ``framework.puml`` to SVG
 ``framework.puml``                 class diagram of the C++ code
 =================================  ============================================

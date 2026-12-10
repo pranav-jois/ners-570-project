@@ -2,6 +2,8 @@
 
 ## Parallel Implementation of Dry Active Matter Simulations
 
+**Documentation:** https://pranav-jois.github.io/ners-570-project/ (built from `docs/` and published by `.github/workflows/docs.yml` on every push to `main`)
+
 The objective of this project is to simulate 2D dry active matter systems and perform structural analysis on the resulting collective behavior. Systems of active matter consist of a large number of particles which are individually self-driven. Such systems are inherently out of thermal equilibrium and exhibit a wide range of counterintuitive phenomena. Unlike passively driven particles, self-driven particles interacting with each other under purely repulsive potentials can separate into phases, a phenomenon known as **motility-induced phase separation (MIPS)** [[1]](#references).
 
 In this project, we will design and implement a parallel framework to simulate active matter systems interacting under purely repulsive potentials in order to observe MIPS. Furthermore, we will classify the structure of the phase-separated system to gain insight into the effect of various parameters on MIPS.
@@ -86,40 +88,74 @@ where $\delta(\mathbf{x})$ is a unitless measure of overdensity.
 
 ## Parallelization
 
-With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is handled with **MPI**.
+With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is to be handled with **MPI**. The current code is serial (cell-list forces, no MPI or OpenMP yet).
 
 ---
 
-## Compilation and testing:
-```
-cmake . -B build
-cd build
-make
-ctest --output-on-failure
-```
+## Building and testing
 
-## Running the example code:
-run from `examples/`:
+Needs a C++20 compiler and CMake 3.10+; Python 3 with `numpy` and `matplotlib` for the visualization and its tests (`environment.yml` has everything, plus HOOMD-blue, gsd and signac for the reference run). From the repo root:
 
 ```
-./submit.sh params.txt my_test          # 1. run the sim → runs/my_test/
-./check_run.sh runs/my_test             # 2. sanity-check frames, N, no NaNs
-python visualize_example.py runs/my_test   # 3. render it
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
 ```
+
+Besides the unit tests of each component, the **free-particle MSD test** checks the dynamics against an exact result: non-interacting active particles swim at $v_0 = F_a/\gamma$ while their direction diffuses with $D_r$, so $\mathrm{MSD}(t) = \frac{2v_0^2}{D_r^2}\left(D_r t - 1 + e^{-D_r t}\right)$. `test_free_particle_msd_unit_test` checks this (and $\langle\cos\Delta\theta\rangle = e^{-D_r t}$) with md_sim's integrator, `test_free_particle_msd` from md_sim's GSD output, and `test_free_particle_msd_hoomd` runs `hoomd/free_particle.py` with the same parameters and compares HOOMD-blue with the exact MSD and with md_sim (skipped if HOOMD-blue is not installed). To see the numbers and a plot of both codes, in the conda environment:
+
+```
+python3 tools/free_particle_msd.py build/MD_sims/app/md_sim --hoomd --plot msd.png
+```
+
+## Running the example
+
+From `examples/` (400 particles, 200000 steps, a frame every 1000 steps; about 20 s):
+
+```
+./example_sim.sh params.txt my_test         # 1. run the sim -> runs/my_test/
+./check_run.sh runs/my_test                 # 2. sanity-check: 201 frames, N, no NaNs
+./visualize.sh runs/my_test                 # 3. render it -> runs/my_test/png/
+python3 visualize_example.py runs/my_test   #    or from Python
+```
+
+`example_sim.sh [--slurm] [params file] [run name]` makes `<RUNS_DIR>/<run name>/` (default `examples/runs/`; it never overwrites a run folder), copies the parameter file in as `params.txt`, runs `md_sim` there and logs everything to `<run name>.out`, and writes host, git commit, wall time and exit code to `run_info.txt`. Add `--slurm` to submit the same script with `sbatch`.
+
+### On Great Lakes (Slurm)
+
+`example_sim.sh --slurm` submits the same script with `sbatch`. Its `#SBATCH` lines use the class account `ners570f26_class`, partition `standard`, 1 core, 4 GB and 1 hour; override any of them with `SBATCH_*` variables (e.g. `SBATCH_TIMELIMIT=04:00:00`). From a login node:
+
+```
+module load gcc cmake                              # every login
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+cd examples
+RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
+squeue --me
+```
+
+It checks the parameter file, run name and executable before submitting. The job is named after the run, Slurm's log goes to `<RUNS_DIR>/slurm-<run name>-<job id>.out` and `md_sim`'s log is in the run folder as usual. For HOOMD, activate the conda environment and run `row submit` in `hoomd/`; `hoomd/workflow.toml` uses the same account.
 
 ## MIPS validation run ($\rho = 0.55$, $F_a = 2$)
 
-This is the same system as the HOOMD-blue reference run in `hoomd/`. From the repo root (or anywhere):
+`examples/mips_rho055_fa2.txt` is the same system as the HOOMD-blue reference run in `hoomd/`. Both run to step 200000 and write a frame every 1000 steps (201 frames), so every `md_sim` frame has a HOOMD frame at the same step.
 
 ```
-./run_mips.sh                     # build md_sim, run, check, render → production_runs/mips_rho055_fa2/
-./run_mips.sh my_rerun            # another run name (existing run folders are never overwritten)
-./run_mips.sh mips_rho055_fa2 hoomd/workspace/<job id>/MIPS.gsd   # also render the HOOMD run
+# md_sim (about 2.5 min on one core), from examples/
+RUNS_DIR=../production_runs ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
+./check_run.sh ../production_runs/mips_rho055_fa2     # 201 frames of 2500
+
+# HOOMD-blue (needs hoomd, gsd, signac, row), from hoomd/
+python init.py          # one job in workspace/<job id>/
+row submit              # or: python project.py --action Run <job id>
+signac find             # prints the job id
+
+# render both with the same settings, from examples/
+./render_mips.sh ../production_runs/mips_rho055_fa2                     # finds the HOOMD job itself
+./render_mips.sh ../production_runs/mips_rho055_fa2 ../hoomd/workspace/<job id>/MIPS.gsd
+./render_mips.sh ../production_runs/mips_rho055_fa2 none                # md_sim only
 ```
 
-Runs go into `production_runs/<run name>/` (created if needed; ignored by git, ~130 MB per run). Each run folder holds `params.txt`, `run_info.txt`, `<run name>.out` (every parameter, then a progress line `step <step>/<total>` every `print_freq` steps), the `xyz/`, `gsd/` and `lammps/` trajectories and `png/mips/`. To do the steps by hand from `examples/`, set `RUNS_DIR`, e.g. `RUNS_DIR=../production_runs ./submit.sh mips_rho055_fa2.txt mips_rho055_fa2` (add `--slurm` on a cluster), then `./check_run.sh` and `./render_mips.sh` on `../production_runs/mips_rho055_fa2`. Without `RUNS_DIR`, `submit.sh` still writes to `examples/runs/`.
-
-`render_mips.sh` draws the positions, the orientations (shaded by $\theta$, with unit arrows) and every 10th frame for a movie, at step 210000 by default (`./render_mips.sh <run> <MIPS.gsd> <step>` picks another; use a multiple of 2000). Given a HOOMD `MIPS.gsd`, it draws the same pictures from that file too.
+`production_runs/` is ignored by git (~240 MB per run). `render_mips.sh <run> [HOOMD MIPS.gsd | none] [step]` writes into `<run>/png/mips/`, for `md_sim_` and `hoomd_`: positions at steps 0, 50000 and 200000; at step 200000 `orientation`, `active_force`, `wca_energy` and `speed_velocity`, with fixed color ranges and arrow scales so the two runs compare; and every 10th frame in `<label>_movie/`. With no second argument it finds the HOOMD run with `signac find` in `hoomd/` (or the only folder in `hoomd/workspace/`). `hoomd/project.py` logs the WCA force and energy and the active force per particle under the names `md_sim` uses, so all of `render_frame.py` works on both files.
 
 | | md_sim (`mips_rho055_fa2.txt`) | HOOMD (`hoomd/`) |
 |---|---|---|
@@ -129,10 +165,14 @@ Runs go into `production_runs/<run name>/` (created if needed; ignored by git, ~
 | $\delta t$, seed | 0.001, 1 | same |
 | translational noise | none | none (`kT` is not used by `OverdampedViscous`) |
 | start | grid at $\rho = 0.55$, random directions | grid at $\rho = 0.3$, all along $+x$; compressed to 0.55 over steps 10000–30000 |
-| last step | 210000 ($t = 210$) | 210000 (the loop overshoots `runtime = 200000` by one 20000-step chunk) |
-| output | every 2000 steps | every 200 steps |
+| last step | 200000 ($t = 200$) | 200000 |
+| output | every 1000 steps (201 frames) | every 1000 steps (201 frames) |
 
 $D_r$ stays at 0.1 rather than 1 because it sets the persistence length $F_a/(\gamma D_r) = 20\sigma$ that drives MIPS. The two runs start differently and use different random number generators, so compare late frames and statistics, not individual particles.
+
+## Code layout
+
+The C++ library is in `MD_sims/` (headers in `include/`, sources in `src/`, `app/main.cpp` for the `md_sim` executable, unit tests in `tests/`), the visualization in `tools/`, run scripts and parameter files in `examples/`, the HOOMD-blue reference in `hoomd/` and the Sphinx docs in `docs/`. `docs/framework.puml` is a PlantUML class diagram of the C++ code (`docs/scripts/render_framework.sh` renders it to `docs/_static/images/framework.svg`). CI (`.github/workflows/`): `ci.yml` builds, runs `ctest`, runs, checks and renders the quick example; `style.yml` runs the pre-commit hooks; `docs.yml` builds the docs and publishes them to GitHub Pages.
 
 ---
 
@@ -190,4 +230,4 @@ tools/render_frame.py run/gsd/traj.gsd --list                            # what 
 ---
 ## AI acknowlegement
 
-AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.
+AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. In the final edits Claude also set both runs to the same length and output frequency, extended `render_mips.sh` to draw the same figures from both runs, updated `docs/framework.puml` to match the headers, added the docs workflow and brought this README up to date. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.
