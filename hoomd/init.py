@@ -15,6 +15,7 @@ def grid(gridspec):
 
 gridspec = {
     "N_dup":    range(1),   # Number of duplicates
+    "N":        [50000],     # Number of particles
     "rho_i":    [0.3],      # Initial density
     "rho_f":    [0.55],     # Final density to achieve MIPS
     "Pe":       [20],       # To be used to calculate fA
@@ -24,8 +25,8 @@ gridspec = {
     "equiltime":    [10000],   # Steps at rho_i before compressing
     "compresstime": [20000],   # Steps to compress from rho_i to rho_f
                                # (so rho_f is reached at step 30000)
-    "runtime":      [200000],  # Last step (same as md_sim's num_timesteps)
-    "output_freq":  [1000],    # GSD frame every this many steps (as md_sim):
+    "runtime":      [100000],  # Last step (same as md_sim's num_timesteps)
+    "output_freq":  [500],    # GSD frame every this many steps (as md_sim):
                                # 201 frames, step 0 included
 }
 

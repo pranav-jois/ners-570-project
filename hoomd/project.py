@@ -14,6 +14,8 @@ def Run_implementation(job, communicator):
     print('statepoints:\n', job.sp, '\n')
 
     ## Statepoints
+
+    N_particles = job.cached_statepoint["N"]
     rho_i = job.cached_statepoint["rho_i"] # particle area density
     rho_f = job.cached_statepoint["rho_f"]
     Pe =    job.cached_statepoint["Pe"] #2
@@ -28,8 +30,6 @@ def Run_implementation(job, communicator):
 
 
     ## Set up Simulation and frame
-    m = 50
-    N_particles = m**2
     K = np.ceil(N_particles ** (1 / 2))
     L = (N_particles / rho_i) ** (1 / 2)
     spacing = L / K
@@ -169,6 +169,7 @@ def Run_implementation(job, communicator):
     while sim.timestep < runtime:
         sim.run(min(runtime // 10, runtime - sim.timestep))
         gsd_oper.flush()
+        print(sim.tps)
         print('Simulation timestep: ', sim.timestep )
     print("Simulation run complete.")
 
