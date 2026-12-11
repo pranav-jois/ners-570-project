@@ -1,5 +1,37 @@
-hoomd/workspace/
-build/
-
 *.md
 *.pdf
+
+# CMake in-source build output
+build/
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+CTestTestfile.cmake
+DartConfiguration.tcl
+Testing/
+Makefile
+*.a
+
+# compiled executables
+test_*_unit_test
+MD_sims/app/md_sim
+
+# examples
+hoomd/workspace/
+examples/runs/
+# md_sim production runs (~130 MB each)
+production_runs/
+*.signac
+*.row
+hoomd/Run*.out
+
+# images/movies from the visualization scripts, if saved outside runs/
+examples/*.png
+examples/*.gif
+examples/*.mp4
+examples/frames/
+
+# Python bytecode from importing tools/render_frame.py
+__pycache__/
+*.pyc

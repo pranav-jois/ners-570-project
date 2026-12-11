@@ -1,80 +1,194 @@
-@startuml
+@startuml framework
+' Class diagram of the md_sim C++ code (MD_sims/include, namespace md).
+' Render with:   plantuml -tsvg docs/framework.puml    (or -tpng / -tpdf)
+' Keep in step with the headers when they change.
+
 hide empty members
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam defaultFontSize 11
 
-class Simulation {
-  - params_ : SimParams
-  - box_ : Box
-  - particles_ : ParticleData
-  - cells_ : CellList
-  - writer_ : TrajectoryWriter
-  + run() : void
+package "app/main.cpp" as app {
+  class "main(argc, argv)" as main << (F,white) function >>
 }
 
-class SimParams {
-  + N : int
-  + Lx : double
-  + Ly : double
-  + dt : double
-  + num_timesteps : int
-  + sigma : double
-  + epsilon : double
-  + output_freq : int
-  + output_file : string
-  + {static} from_file(path : string) : SimParams
+package "md (MD_sims/)" as md {
+
+  class Simulation {
+    - params_ : SimParams
+    - box_ : Box
+    - particles_ : ParticleData
+    - cells_ : CellList
+    - writer_ : TrajectoryWriter
+    - rng_ : std::mt19937_64
+    + Simulation(params : SimParams)
+    + run(log : ostream* = nullptr) : void
+    + compute_forces() : void
+    + write_frame(step : int) : void
+    + get_particles() : const ParticleData&
+    + get_box() : const Box&
+    + get_writer() : const TrajectoryWriter&
+  }
+
+  class SimParams <<struct>> {
+    + N : int = 1000
+    + rho : double = 0.5
+    + dt : double = 0.001
+    + num_timesteps : int = 1000
+    + sigma : double = 1
+    + epsilon : double = 1
+    + Pe : double = 1
+    + D_r : double = 1
+    + gamma : double = 1
+    + mass : double = 1
+    + output_freq : int = 1000
+    + print_freq : int = 5000
+    + seed : unsigned long = 1
+    + output_dir : string = "."
+    + output_name : string = "traj"
+    + output_formats : vector<TrajFormat>
+    + {static} from_file(path : string) : SimParams
+    + print(out : ostream&) : void
+    + box_length() : double
+    + active_force() : double
+  }
+
+  class Box <<struct>> {
+    + Lx : double
+    + Ly : double
+    + area() : double
+    + wrap(x : double&, y : double&) : void
+    + min_vector_pbc(dx : double&, dy : double&) : void
+  }
+
+  class ParticleData <<struct>> {
+    + N : int
+    + x, y : vector<double>
+    + theta : vector<double>
+    + fx_wca, fy_wca : vector<double>
+    + fax, fay : vector<double>
+    + vx, vy : vector<double>
+    + energy : vector<double>
+    + virial : vector<double>
+    + tag : vector<int>
+    + resize(n : int) : void
+  }
+
+  class CellList <<struct>> {
+    + indices : vector<int>
+    + pointers : vector<int>
+    + particle_cell : vector<int>
+    + local_cell_index : vector<int>
+    + nx, ny : int
+    + Lx, Ly, cutoff : double
+    + CellList(Lx, Ly, cutoff)
+    + build(particles : ParticleData) : void
+  }
+
+  class TrajectoryWriter {
+    - opts_ : WriterOptions
+    - xyz_, lammps_, thermo_ : ofstream
+    - gsd_ : unique_ptr<GsdWriter>
+    + TrajectoryWriter(options : WriterOptions)
+    + write(particles, box, step : int, format : TrajFormat) : void
+    + path(format : TrajFormat) : string
+    + thermo_path() : string
+    + enabled(format : TrajFormat) : bool
+    - write_xyz(p, box, step) : void
+    - write_gsd(p, box, step) : void
+    - write_lammps(p, box, step) : void
+  }
+
+  class WriterOptions <<struct>> {
+    + output_dir : string
+    + name : string
+    + formats : vector<TrajFormat>
+    + mass : double
+    + diameter : double
+    + dt : double
+  }
+
+  class GsdWriter {
+    + GsdWriter(path, application, schema, schema_version, names)
+    + write_chunk(name, type : GsdType, N, M, data) : void
+    + end_frame() : void
+    + frames_written() : uint64
+  }
+
+  enum TrajFormat {
+    xyz
+    gsd
+    lammps
+  }
+
+  class Thermo <<struct>> {
+    + potential_energy, kinetic_energy, total_energy : double
+    + px, py : double
+    + net_wca_fx, net_wca_fy : double
+    + net_fx, net_fy : double
+    + mean_active_force : double
+    + polar_order : double
+    + virial_pressure : double
+  }
+
+  class "initialize.hpp" as initialize << (F,white) functions >> {
+    + initialize(particles, box, params) : void
+  }
+
+  class "forces.hpp" as forces << (F,white) functions >> {
+    + forces_from_cell_list(particles, box, cells, sigma, epsilon) : void
+    + forces_naive(particles, box, sigma, epsilon) : void
+    + active_forces(particles, active_force) : void
+    + overdamped_velocities(particles, gamma) : void
+  }
+
+  class "wca.hpp" as wca << (F,white) functions >> {
+    + wca_cutoff(sigma) : double
+    + wca_potential(r, sigma, epsilon) : double
+    + wca_force(r, sigma, epsilon) : double
+  }
+
+  class "integrate.hpp" as integrate << (F,white) functions >> {
+    + evolve_particles(particles, box, params, rng) : void
+  }
+
+  class "observables.hpp" as observables << (F,white) functions >> {
+    + compute_thermo(particles, box, mass) : Thermo
+    + disk_moment_of_inertia(mass, diameter) : double
+  }
+
+  class "traj_format.hpp" as trajfmt << (F,white) functions >> {
+    + format_name(format) : string
+    + parse_format(name) : TrajFormat
+    + parse_format_list(list) : vector<TrajFormat>
+  }
 }
 
-class Box {
-  + Lx : double
-  + Ly : double
-  + wrap(x : double, y : double) : void
-  + min_vector_pbc(dx : double, dy : double) : void
-}
-
-class ParticleData {
-  + N : int
-  + x : vector<double>
-  + y : vector<double>
-  + theta : vector<double>
-  + fx : vector<double>
-  + fy : vector<double>
-  + tag : vector<int>
-  + resize(n : int) : void
-}
-
-class CellList {
-  + indices : vector<int>
-  + pointers : vector<int>
-  + nx : int
-  + ny : int
-  + cutoff : double
-  + build(particles : ParticleData) : void
-}
-
-class TrajectoryWriter {
-  + write(particles : ParticleData, box : Box, step : int) : void
-}
-
-class "forces.hpp" as forces {
-  + forces_from_cell_list(particles, box, cells, sigma, epsilon)
-  + forces_naive(particles, box, sigma, epsilon)
-}
-
-class "integrate.hpp" as integrate {
-  + evolve_particles(particles, box, params)
-}
-
-class "initialize.hpp" as initialize {
-  + initialize(particles, box, params)
-}
-
+' ownership
 Simulation *-- SimParams
 Simulation *-- Box
 Simulation *-- ParticleData
 Simulation *-- CellList
 Simulation *-- TrajectoryWriter
+TrajectoryWriter *-- WriterOptions
+TrajectoryWriter *-- "0..1" GsdWriter
+SimParams o-- TrajFormat
+WriterOptions o-- TrajFormat
 
-Simulation ..> forces
-Simulation ..> integrate
-Simulation ..> initialize
+' who calls what
+main ..> SimParams : from_file()
+main ..> Simulation : run()
+Simulation ..> initialize : once
+Simulation ..> forces : every step
+Simulation ..> integrate : every step
+forces ..> wca
+forces ..> CellList
+forces ..> Box : min_vector_pbc()
+integrate ..> Box : wrap()
+TrajectoryWriter ..> observables : per frame
+observables ..> Thermo
+SimParams ..> trajfmt
+TrajectoryWriter ..> trajfmt
 @enduml

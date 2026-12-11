@@ -1,4 +1,5 @@
 // Unit tests for SimParams::from_file. Returns non-zero on failure so CTest reports it.
+#include <cmath>
 #include <cstdio>
 #include <exception>
 #include <fstream>
@@ -39,16 +40,16 @@ static void check_throws(const std::string& path, const std::string& expected_te
 static void test_all_keys() {
     const auto path = write_file("params_test_all.txt",
                                  "N = 400\n"
-                                 "Lx = 20.5\n"
-                                 "Ly = 12\n"
+                                 "rho = 0.25\n"
                                  "dt = 0.005\n"
                                  "num_timesteps = 5000\n"
                                  "sigma = 1.5\n"
                                  "epsilon = 2.0\n");
     const md::SimParams p = md::SimParams::from_file(path);
     check(p.N == 400, "all keys: N");
-    check(p.Lx == 20.5, "all keys: Lx");
-    check(p.Ly == 12.0, "all keys: Ly");
+    check(p.rho == 0.25, "all keys: rho");
+    check(std::abs(p.box_length() - 40.0) < 1e-12,
+          "all keys: box length is sqrt(N / rho)");
     check(p.dt == 0.005, "all keys: dt");
     check(p.num_timesteps == 5000, "all keys: num_timesteps");
     check(p.sigma == 1.5, "all keys: sigma");
@@ -61,7 +62,7 @@ static void test_missing_keys_keep_defaults() {
     const auto path = write_file("params_test_partial.txt", "N = 64\n");
     const md::SimParams p = md::SimParams::from_file(path);
     check(p.N == 64, "partial file: N is read");
-    check(p.Lx == defaults.Lx && p.Ly == defaults.Ly, "partial file: box keeps defaults");
+    check(p.rho == defaults.rho, "partial file: rho keeps default");
     check(p.dt == defaults.dt, "partial file: dt keeps default");
     check(p.num_timesteps == defaults.num_timesteps, "partial file: num_timesteps keeps default");
     check(p.sigma == defaults.sigma && p.epsilon == defaults.epsilon,
@@ -103,8 +104,8 @@ static void test_errors() {
     check_throws("params_test_does_not_exist.txt", "cannot open",
                  "error: missing file");
 
-    const auto unknown = write_file("params_test_unknown.txt", "N = 400\n\nrho = 0.5\n");
-    check_throws(unknown, "unknown key 'rho'", "error: unknown key is named");
+    const auto unknown = write_file("params_test_unknown.txt", "N = 400\n\nLx = 20\n");
+    check_throws(unknown, "unknown key 'Lx'", "error: unknown key is named");
     check_throws(unknown, ":3:", "error: unknown key reports line 3");
     std::remove(unknown.c_str());
 
@@ -112,9 +113,61 @@ static void test_errors() {
     check_throws(no_equals, "expected 'key = value'", "error: line without '='");
     std::remove(no_equals.c_str());
 
+    const auto zero_rho = write_file("params_test_zerorho.txt", "rho = 0\n");
+    check_throws(zero_rho, "rho must be positive", "error: rho = 0");
+    std::remove(zero_rho.c_str());
+
+    const auto neg_rho = write_file("params_test_negrho.txt", "rho = -0.3\n");
+    check_throws(neg_rho, "rho must be positive", "error: negative rho");
+    std::remove(neg_rho.c_str());
+
     const auto bad_number = write_file("params_test_badnumber.txt", "dt = fast\n");
     check_throws(bad_number, "", "error: value that isn't a number");
     std::remove(bad_number.c_str());
+}
+
+static void test_active_and_output_keys() {
+    const auto path = write_file("params_test_active.txt",
+                                 "Pe = 20\n"
+                                 "D_r = 0.1\n"
+                                 "gamma = 2.0\n"
+                                 "mass = 3.0\n"
+                                 "sigma = 1.5\n"
+                                 "output_dir = out\n"
+                                 "output_name = mips\n"
+                                 "output_formats = gsd, lammps\n");
+    const md::SimParams p = md::SimParams::from_file(path);
+    check(p.Pe == 20 && p.D_r == 0.1 && p.gamma == 2.0 && p.mass == 3.0,
+          "active keys: Pe, D_r, gamma, mass");
+    check(std::abs(p.active_force() - 20 * 0.1 * 2.0 * 1.5) < 1e-12,
+          "active keys: F_a = Pe D_r gamma sigma");
+    check(p.output_dir == "out" && p.output_name == "mips",
+          "output keys: output_dir and output_name");
+    check(p.output_formats.size() == 2 &&
+              p.output_formats[0] == md::TrajFormat::gsd &&
+              p.output_formats[1] == md::TrajFormat::lammps,
+          "output keys: output_formats list");
+    std::remove(path.c_str());
+
+    const md::SimParams defaults;
+    check(defaults.output_formats.size() == 3,
+          "output keys: all three formats by default");
+
+    const auto bad_fmt = write_file("params_test_badfmt.txt",
+                                    "output_formats = xyz pdb\n");
+    check_throws(bad_fmt, "unknown output format 'pdb'",
+                 "error: unknown output format");
+    std::remove(bad_fmt.c_str());
+
+    const auto old_key = write_file("params_test_oldkey.txt",
+                                    "output_file = traj.lammpstrj\n");
+    check_throws(old_key, "output_name", "error: old output_file key explains "
+                                         "its replacement");
+    std::remove(old_key.c_str());
+
+    const auto zero_gamma = write_file("params_test_gamma.txt", "gamma = 0\n");
+    check_throws(zero_gamma, "gamma must be positive", "error: gamma = 0");
+    std::remove(zero_gamma.c_str());
 }
 
 // Run one group of checks. If from_file throws when it shouldn't, report it as a failure
@@ -133,6 +186,7 @@ int main() {
     run(test_comments_and_whitespace, "comments and whitespace");
     run(test_windows_line_endings, "Windows line endings");
     run(test_errors, "errors");
+    run(test_active_and_output_keys, "active force and output keys");
 
     if (failures == 0) std::cout << "All params tests passed.\n";
     return failures == 0 ? 0 : 1;

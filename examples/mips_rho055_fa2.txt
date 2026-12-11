@@ -1,0 +1,35 @@
+# MIPS validation run: the same system as the HOOMD-blue
+# reference in hoomd/ (rho = 0.55, F_a = 2). See README.txt, "MIPS run".
+# Run it with:   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
+#
+# Every parameter that can be 1 is 1 (sigma, epsilon, gamma, mass, seed).
+# D_r cannot: HOOMD uses D_r = 0.1, and D_r sets the persistence length
+# l_p = F_a / (gamma * D_r) = 20 sigma that drives MIPS. With D_r = 1 the
+# particles would turn after ~2 sigma and the system would not phase separate.
+# Pe = 20 then gives F_a = Pe * D_r * gamma * sigma = 20 * 0.1 * 1 * 1 = 2.
+
+## System set up
+N   = 2500           # 50 x 50, same as HOOMD (m = 50)
+rho = 0.55           # HOOMD rho_f; box side L = sqrt(N / rho) = 67.42 sigma
+
+## WCA interaction and active force
+sigma   = 1.0        # HOOMD wca_sigma
+epsilon = 1.0        # HOOMD wca_epsilon
+Pe      = 20.0       # HOOMD Pe
+D_r     = 0.1        # HOOMD D_r (must stay 0.1 to match; see above)
+gamma   = 1.0        # HOOMD gamma
+mass    = 1.0        # HOOMD mass (overdamped: only enters momentum / KE)
+
+## Integration
+dt            = 0.001    # HOOMD dt
+num_timesteps = 200000   # t = 200. HOOMD (hoomd/init.py, runtime = 200000)
+                         # also ends at step 200000
+seed          = 1        # HOOMD seed (different RNG, so not the same noise)
+
+## Output
+output_freq    = 1000    # 201 frames (step 0 included); HOOMD also writes
+                         # every 1000 steps, so the two have the same steps
+print_freq     = 10000   # progress line every this many steps (0 = none)
+output_dir     = .
+output_name    = traj
+output_formats = xyz gsd lammps

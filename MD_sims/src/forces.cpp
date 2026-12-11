@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <stdexcept>
+#include <omp.h>
 
 namespace md {
 
@@ -12,11 +13,6 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
                            double epsilon) {
     int nx = cells.nx;
     int ny = cells.ny;
-    int i, j;                   // force pairs
-    int idx, wcx, wcy, w_idx;   // temporary search variables
-    double dx, dy, dist_sq, dist;
-    double force;
-    double fx, fy;              // computed forces
 
     // compute cutoff
     double cutoff = wca_cutoff(sigma);
@@ -27,15 +23,19 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
             "cell list cutoff is smaller than the WCA cutoff");
     }
 
+    #pragma omp parallel for
     for (int cy = 0; cy < ny; cy++) {
         for (int cx = 0; cx < nx; cx++) {
-            idx = cx + cy*nx;
+            int idx = cx + cy*nx;
+            double dx, dy, dist_sq, dist;
 
             for (int k = cells.pointers[idx]; k < cells.pointers[idx+1]; k++) {
                 // we will add forces to the particle at (x[i], y[i])
-                i = cells.indices[k];
-                fx = 0;
-                fy = 0;
+                int i = cells.indices[k];
+                double fx_wca = 0;
+                double fy_wca = 0;
+                double energy = 0;
+                double virial = 0;
 
                 // sum up force contributions from the eight surrounding boxes
                 // and local box
@@ -44,13 +44,13 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
 
                         // wrapped indices -- written this way because the
                         // nudges can lead to negative indices
-                        wcx = (cx + nudge_x + nx) % nx;
-                        wcy = (cy + nudge_y + ny) % ny;
-                        w_idx = wcx + wcy*nx;
+                        int wcx = (cx + nudge_x + nx) % nx;
+                        int wcy = (cy + nudge_y + ny) % ny;
+                        int w_idx = wcx + wcy*nx;
 
                         for (int m = cells.pointers[w_idx];
                             m < cells.pointers[w_idx + 1]; m++) {
-                            j = cells.indices[m];
+                            int j = cells.indices[m];
                             if (j == i) {
                                 continue;
                             }
@@ -66,19 +66,25 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
                             }
 
                             dist = std::sqrt(dist_sq);
-                            force = wca_force(dist, sigma, epsilon);
+                            double force = wca_force(dist, sigma, epsilon);
 
                             // get the force to be in the correct direction
-                            fx += force*dx / dist;
-                            fy += force*dy / dist;
+                            fx_wca += force*dx / dist;
+                            fy_wca += force*dy / dist;
+
+                            // each particle of the pair gets half the pair
+                            // energy and half of r_ij . F_ij = force*dist
+                            energy += 0.5 * wca_potential(dist, sigma, epsilon);
+                            virial += 0.5 * force * dist;
                         }
                     }
                 }
 
                 // finally populate the forces for our target particle
-                particles.fx[i] = fx;
-                particles.fy[i] = fy;
-
+                particles.fx_wca[i] = fx_wca;
+                particles.fy_wca[i] = fy_wca;
+                particles.energy[i] = energy;
+                particles.virial[i] = virial;
             }
         }
     }
@@ -88,14 +94,16 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
 void forces_naive(ParticleData& particles, const Box& box,
                   double sigma, double epsilon) {
 
-    double fx, fy;
+    double fx_wca, fy_wca, energy, virial;
     double dx, dy, dist_sq, dist, cutoff, force;
 
     cutoff = wca_cutoff(sigma);
 
     for (int i = 0; i < particles.N; i++) {
-        fx = 0;
-        fy = 0;
+        fx_wca = 0;
+        fy_wca = 0;
+        energy = 0;
+        virial = 0;
 
         for (int j = 0; j < particles.N; j++) {
             if (i == j) {
@@ -116,13 +124,30 @@ void forces_naive(ParticleData& particles, const Box& box,
             force = wca_force(dist, sigma, epsilon);
 
             // get the force to be in the correct direction
-            fx += force*dx / dist;
-            fy += force*dy / dist;
-
+            fx_wca += force*dx / dist;
+            fy_wca += force*dy / dist;
+            energy += 0.5 * wca_potential(dist, sigma, epsilon);
+            virial += 0.5 * force * dist;
         }
 
-        particles.fx[i] = fx;
-        particles.fy[i] = fy;
+        particles.fx_wca[i] = fx_wca;
+        particles.fy_wca[i] = fy_wca;
+        particles.energy[i] = energy;
+        particles.virial[i] = virial;
+    }
+}
+
+void active_forces(ParticleData& particles, double active_force) {
+    for (int i = 0; i < particles.N; i++) {
+        particles.fax[i] = active_force * std::cos(particles.theta[i]);
+        particles.fay[i] = active_force * std::sin(particles.theta[i]);
+    }
+}
+
+void overdamped_velocities(ParticleData& particles, double gamma) {
+    for (int i = 0; i < particles.N; i++) {
+        particles.vx[i] = (particles.fx_wca[i] + particles.fax[i]) / gamma;
+        particles.vy[i] = (particles.fy_wca[i] + particles.fay[i]) / gamma;
     }
 }
 

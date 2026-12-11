@@ -4,7 +4,9 @@
 // initialize() and evolve_particles() are still stubs, so these tests check
 // the harness structure, not the physics. They keep working once those are
 // implemented.
+#include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -50,29 +52,39 @@ static void read_frame_headers(const std::string& path,
     }
 }
 
-static md::SimParams small_params(const std::string& output_file) {
+// Output goes to <output_dir>/<format>/traj.*; this makes a fresh output_dir.
+static md::SimParams small_params(const std::string& output_dir) {
+    std::filesystem::remove_all(output_dir);
+    std::filesystem::create_directories(output_dir);
     md::SimParams p;
     p.N = 100;
-    p.Lx = 20.0;
-    p.Ly = 12.0;
-    p.output_file = output_file;
+    p.rho = 0.25;   // box side sqrt(100 / 0.25) = 20
+    p.output_dir = output_dir;
     return p;
 }
 
+static void cleanup(const std::string& output_dir) {
+    std::filesystem::remove_all(output_dir);
+}
+
 static void test_setup() {
-    const std::string path = "sim_test_setup.lammpstrj";
+    const std::string path = "sim_test_setup";
     const md::Simulation sim(small_params(path));
-    check(sim.get_box().Lx == 20.0 && sim.get_box().Ly == 12.0,
-          "setup: box size comes from the parameters");
-    std::remove(path.c_str());
+    check(std::abs(sim.get_box().Lx - 20.0) < 1e-12 &&
+              std::abs(sim.get_box().Ly - 20.0) < 1e-12,
+          "setup: box is square with side sqrt(N / rho)");
+    check(std::abs(sim.get_particles().N / sim.get_box().area() - 0.25) < 1e-12,
+          "setup: N / area equals rho");
+    cleanup(path);
 }
 
 // Frame 0 is the starting configuration; after that a frame is written
 // every output_freq steps, labeled with the number of steps taken.
 static void check_frames(int num_timesteps, int output_freq,
                          const std::vector<int>& expected) {
-    const std::string path = "sim_test_frames.lammpstrj";
-    md::SimParams p = small_params(path);
+    const std::string dir = "sim_test_frames";
+    const std::string path = dir + "/lammps/traj.lammpstrj";
+    md::SimParams p = small_params(dir);
     p.num_timesteps = num_timesteps;
     p.output_freq = output_freq;
 
@@ -96,7 +108,7 @@ static void check_frames(int num_timesteps, int output_freq,
         counts_match = counts_match && n == n_before;
     }
     check(counts_match, label + "every frame has the same number of atoms");
-    std::remove(path.c_str());
+    cleanup(dir);
 }
 
 static void test_output_timing() {
@@ -107,8 +119,9 @@ static void test_output_timing() {
 }
 
 static void test_box_too_small() {
-    md::SimParams p = small_params("sim_test_small.lammpstrj");
-    p.Lx = 2.0;  // under 3 cells of width wca_cutoff(1) = 1.12
+    md::SimParams p = small_params("sim_test_small");
+    p.N = 4;
+    p.rho = 1.0;  // L = 2, under 3 cells of width wca_cutoff(1) = 1.12
     bool threw = false;
     try {
         md::Simulation sim(p);
@@ -116,17 +129,20 @@ static void test_box_too_small() {
         threw = true;
     }
     check(threw, "errors: a box under 3 cells wide throws at construction");
-    std::remove("sim_test_small.lammpstrj");
+    cleanup("sim_test_small");
 }
 
 static void test_bad_output_path() {
     bool threw = false;
     try {
-        md::Simulation sim(small_params("no_such_directory/out.lammpstrj"));
+        md::SimParams p = small_params("sim_test_bad_dir");
+        p.output_dir = "no_such_directory";
+        md::Simulation sim(p);
     } catch (const std::runtime_error&) {
         threw = true;
     }
-    check(threw, "errors: an unwritable output path throws at construction");
+    check(threw, "errors: a missing output_dir throws at construction");
+    cleanup("sim_test_bad_dir");
 }
 
 int main() {

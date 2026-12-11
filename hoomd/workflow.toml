@@ -1,8 +1,14 @@
 [workspace]
 value_file = "signac_statepoint.json"
 
+# University of Michigan Great Lakes (row detects the cluster itself).
+# Activate the conda environment (environment.yml, "ners_project") before
+# `row submit`; Slurm passes the environment on to the job.
 [default.action.submit_options.greatlakes]
-account="ners570f26_class"
+account = "ners570f26_class"
+partition = "standard"
+# Or activate it in the job instead, e.g.:
+# setup = 'eval "$(conda shell.bash hook)" && conda activate ners_project'
 
 [default.action.submit_options.anvil]
 account='ners570f26_class'
@@ -11,7 +17,10 @@ output_file_path = "/home/kabelo/ners-570-project/hoomd/output/"
 
 [[action]]
 name = "Run"
-products = ['Run.out']
+# project.py writes final_frame.gsd only after the last step, so a job is
+# complete exactly when the run reached step 200000 (MIPS.gsd is written
+# from the start, so it would mark unfinished jobs as done)
+products = ['final_frame.gsd']
 resources.walltime.per_submission = "02:00:00"
 resources.processes.per_directory = 1
 group.maximum_size=1
