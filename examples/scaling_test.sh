@@ -6,7 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=36
 #SBATCH --mem=8g
-#SBATCH --time=02:00:00
+#SBATCH --time=04:00:00
 #SBATCH --output=scaling_test_%j.log
 
 # run from examples/:   sbatch scaling_test.sh
@@ -30,7 +30,7 @@ cd scaling_runs
 
 echo "Strong scaling test starting"
 echo "------------------------Strong scaling" > strong_results.txt
-for r in 1 2 3
+for r in 1
 do
     echo "************ Run=${r}" >> strong_results.txt
     for nt in $nthreads
@@ -42,7 +42,7 @@ done
 
 echo "Weak scaling test starting"
 echo "------------------------Weak scaling" > weak_results.txt
-for r in 1 2 3
+for r in 1
 do
     echo "************ Run=${r}" >> weak_results.txt
     for nt in $nthreads

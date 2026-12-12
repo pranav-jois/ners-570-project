@@ -64,7 +64,13 @@ np.savetxt(run / "tpcf.txt", np.column_stack([steps, xis]),
 fig, ax = plt.subplots()
 for k in np.unique(np.linspace(0, len(steps) - 1, 5).astype(int)):
     ax.plot(rbin_centers, xis[k], "o-", label=f"step {steps[k]}")
-ax.set_xscale("log")
+
+# hexagonal lattice neighbour shells: r = a sqrt(n), n = i^2 + ij + j^2
+a = 1.1
+for n in [1, 3, 4, 7, 9, 12, 13]:
+    ax.axvline(a * np.sqrt(n), color="gray", linestyle=":", linewidth=1)
+    ax.text(a * np.sqrt(n), 1.0, str(n), transform=ax.get_xaxis_transform(),
+            ha="center", va="bottom", fontsize=8)
 ax.set_xlabel(r"$r / \sigma$")
 ax.set_ylabel(r"$\xi(r)$")
 ax.legend()

@@ -27,8 +27,8 @@ export OMP_NUM_THREADS=${nt}
 export OMP_PROC_BIND=close
 export OMP_PLACES=cores
 
-mkdir -p map_p2
-cp scaling_params.txt map_p2/
-cd map_p2
+mkdir -p map_p4
+cp scaling_params.txt map_p4/
+cd map_p4
 
 map --profile --no-mpi -o md_sim_${nt}threads.map ${EXE} scaling_params.txt
