@@ -10,6 +10,7 @@ MD_sims_add_test(./simulation_unit_test.cpp)
 MD_sims_add_test(./initialize_unit_test.cpp)
 MD_sims_add_test(./output_formats_unit_test.cpp)
 MD_sims_add_test(./free_particle_msd_unit_test.cpp)
+MD_sims_add_test(./tpcf_unit_test.cpp)
 
 # Regenerates the example trajectories in data/visualize/ (not built by
 # default; see data/visualize/README.txt)

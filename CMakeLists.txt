@@ -12,6 +12,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CTest)
 enable_testing()
 
+string(APPEND CMAKE_CXX_FLAGS " -Wall -Wextra")
+
 # To build with coverage testing run the following from root:
 # cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=True
 
