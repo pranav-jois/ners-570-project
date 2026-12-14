@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=md_map
-#SBATCH --account=ners570f26_class
+#SBATCH --account=YOUR_ACCOUNT
 #SBATCH --partition=standard
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

@@ -139,7 +139,7 @@ python3 visualize_example.py runs/my_test   #    or from Python
 
 ### On Great Lakes (Slurm)
 
-`example_sim.sh --slurm` submits the same script with `sbatch`. Its `#SBATCH` lines use the class account `ners570f26_class`, partition `standard`, 1 core, 4 GB and 1 hour; override any of them with `SBATCH_*` variables (e.g. `SBATCH_TIMELIMIT=04:00:00`). From a login node:
+`example_sim.sh --slurm` submits the same script with `sbatch`. Its `#SBATCH` lines use the account `YOUR_ACCOUNT` (set your own), partition `standard`, 1 core, 4 GB and 1 hour; override any of them with `SBATCH_*` variables (e.g. `SBATCH_TIMELIMIT=04:00:00`). From a login node:
 
 ```
 module load gcc cmake                              # every login

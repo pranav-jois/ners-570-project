@@ -65,8 +65,8 @@ A finished run folder looks like::
 On Great Lakes
 ^^^^^^^^^^^^^^
 
-The ``#SBATCH`` lines at the top of ``example_sim.sh`` set the class account
-``ners570f26_class``, partition ``standard``, 1 core, 4 GB and 1 hour. Override
+The ``#SBATCH`` lines at the top of ``example_sim.sh`` set the account
+``YOUR_ACCOUNT`` (replace it with your own), partition ``standard``, 1 core, 4 GB and 1 hour. Override
 any of them with ``SBATCH_*`` variables (e.g.
 ``SBATCH_TIMELIMIT=04:00:00 ./example_sim.sh --slurm ...``). From a login
 node:
@@ -316,8 +316,8 @@ Density sweep
 ``examples/density_sweep.sbatch`` is a Slurm array job: the MIPS run
 (``mips_rho055_fa2.txt``) with only :math:`\rho` changed, at 11 densities
 from 0.2 to 0.9, one array task each. Its runs, generated parameter files and
-Slurm logs go to ``production_runs/density_sweep/``. Its ``#SBATCH`` lines
-use the account ``sglotzer9``, not the class account. From ``examples/``:
+Slurm logs go to ``production_runs/density_sweep/``. Set the ``#SBATCH
+--account`` line to your own Slurm account first. From ``examples/``:
 
 .. code-block:: bash
 

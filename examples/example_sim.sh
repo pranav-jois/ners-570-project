@@ -4,7 +4,7 @@
 # reads these; locally they are ordinary comments. Override any of them on
 # the command line through SBATCH_* variables, e.g.
 #   SBATCH_ACCOUNT=other_account SBATCH_TIMELIMIT=04:00:00 ./example_sim.sh --slurm ...
-#SBATCH --account=ners570f26_class
+#SBATCH --account=YOUR_ACCOUNT
 #SBATCH --partition=standard
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -23,7 +23,7 @@
 ## Submit example with:
 #   ./example_sim.sh mips_rho055_fa2.txt mips_rho055_fa2
 #
-## On Great Lakes (account ners570f26_class, partition standard), from examples/:
+## On Great Lakes (account YOUR_ACCOUNT, partition standard), from examples/:
 #   module load gcc cmake          # once per login, then build (see README.txt)
 #   RUNS_DIR=../production_runs ./example_sim.sh --slurm mips_rho055_fa2.txt mips_rho055_fa2
 #   squeue --me                    # watch the job

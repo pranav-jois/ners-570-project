@@ -36,7 +36,7 @@
 # A task stops with an error if its run folder already exists; delete it to rerun.
 
 #SBATCH --job-name=md_sim_sweep
-#SBATCH --account=sglotzer9
+#SBATCH --account=YOUR_ACCOUNT
 #SBATCH --partition=standard
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

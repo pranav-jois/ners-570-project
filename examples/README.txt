@@ -51,7 +51,7 @@ md_sim takes a few minutes on a laptop.
    200000 orientation, active_force, wca_energy and speed_velocity (fixed color
    ranges and arrow scales, so the two compare); every 10th frame in *_movie/.
 
-# Great Lakes (Slurm; class account ners570f26_class, partition standard)
+# Great Lakes (Slurm; account YOUR_ACCOUNT (set your own), partition standard)
 From a login node, in the repo:
     module load gcc cmake                       # every login (or add to ~/.bashrc)
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
@@ -97,6 +97,6 @@ Long MIPS run (mips_long.txt: N = 40000, to t = 200) on 36 threads, then md_tpcf
     sbatch map_profile.sh                         # Linaro MAP profile of the 36-thread run -> map_p4/
 scaling_params.txt is the parameter file both use.
 
-# Density sweep: the MIPS run at rho = 0.2 ... 0.9 (11 Slurm array tasks; account sglotzer9)
+# Density sweep: the MIPS run at rho = 0.2 ... 0.9 (11 Slurm array tasks)
     mkdir -p ../production_runs/density_sweep
     sbatch density_sweep.sbatch                   # or --array=1,6 for only some

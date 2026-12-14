@@ -5,13 +5,13 @@ value_file = "signac_statepoint.json"
 # Activate the conda environment (environment.yml, "ners_project") before
 # `row submit`; Slurm passes the environment on to the job.
 [default.action.submit_options.greatlakes]
-account = "ners570f26_class"
+account = "YOUR_ACCOUNT"
 partition = "standard"
 # Or activate it in the job instead, e.g.:
 # setup = 'eval "$(conda shell.bash hook)" && conda activate ners_project'
 
 [default.action.submit_options.anvil]
-account='ners570f26_class'
+account='YOUR_ACCOUNT'
 partition = "shared"
 output_file_path = "/home/kabelo/ners-570-project/hoomd/output/"
 
