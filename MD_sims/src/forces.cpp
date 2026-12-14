@@ -23,7 +23,7 @@ void forces_from_cell_list(ParticleData& particles, const Box& box,
             "cell list cutoff is smaller than the WCA cutoff");
     }
 
-    #pragma omp parallel for
+#pragma omp parallel for schedule(dynamic, 2)
     for (int cy = 0; cy < ny; cy++) {
         for (int cx = 0; cx < nx; cx++) {
             int idx = cx + cy*nx;
@@ -138,9 +138,11 @@ void forces_naive(ParticleData& particles, const Box& box,
 }
 
 void active_forces(ParticleData& particles, double active_force) {
+#pragma omp parallel for
     for (int i = 0; i < particles.N; i++) {
-        particles.fax[i] = active_force * std::cos(particles.theta[i]);
-        particles.fay[i] = active_force * std::sin(particles.theta[i]);
+        const double th = particles.theta[i];
+        particles.fax[i] = active_force * std::cos(th);
+        particles.fay[i] = active_force * std::sin(th);
     }
 }
 

@@ -102,7 +102,7 @@ void Simulation::run(std::ostream* log) {
         const double elapsed =
             std::chrono::duration<double>(clock::now() - start).count();
         *log << "Done: " << total << " steps in " << std::fixed
-             << std::setprecision(1) << elapsed << " s" << std::defaultfloat
+             << std::setprecision(3) << elapsed << " s" << std::defaultfloat
              << std::endl;
     }
 }
