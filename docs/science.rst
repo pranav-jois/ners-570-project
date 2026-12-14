@@ -95,10 +95,24 @@ distance :math:`\mathbf{r}` apart:
 
 .. math::
 
-   \xi(\mathbf{r}) = \frac{1}{V} \int \mathrm{d}^3x \,
+   \xi(\mathbf{r}) = \frac{1}{A} \int \mathrm{d}^2x \,
      \delta(\mathbf{x})\, \delta(\mathbf{x} + \mathbf{r}),
 
-where :math:`\delta(\mathbf{x})` is the unitless overdensity.
+where :math:`\delta(\mathbf{x})` is the unitless overdensity and
+:math:`A = L_x L_y` is the box area. ``md_tpcf`` estimates it from pair counts
+in shells :math:`[r_1, r_2)`:
+
+.. math::
+
+   \xi(r) = \frac{DD(r)}{RR(r)} - 1, \qquad
+   RR(r) = \frac{N(N-1)\,\pi\,(r_2^2 - r_1^2)}{L_x L_y},
+
+where :math:`DD` is the number of ordered particle pairs whose minimum-image
+separation falls in the shell and :math:`RR` is the number expected for an
+ideal gas. In a periodic box :math:`RR` is exact, so no random catalogue is
+needed, and :math:`\xi(r) = g(r) - 1`: :math:`\xi > 0` where particles are
+more likely than in an ideal gas to sit a distance :math:`r` apart, as in
+the dense clusters of MIPS, and an empty shell gives :math:`\xi = -1`.
 
 Parallelization
 ---------------
@@ -106,6 +120,10 @@ Parallelization
 With :math:`N` particles and :math:`k` cells, the serial cell-list force loop
 scales as :math:`O(N^2/k)`. The cell decomposition maps naturally onto
 distributed processes, with communication between nodes handled by **MPI**.
+The current code is shared-memory parallel instead: the cell-list WCA force
+loop, the active forces and the Euler--Maruyama position update use
+**OpenMP**. The angle update stays serial, since it draws from one random
+number generator. MPI is not implemented yet.
 
 References
 ----------

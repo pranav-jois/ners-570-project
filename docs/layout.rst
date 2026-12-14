@@ -9,7 +9,8 @@ Repository layout
    ├── MD_sims/                the C++ library, executable and tests
    │   ├── include/            headers (one per component, below)
    │   ├── src/                implementations (same names as the headers)
-   │   ├── app/                main.cpp -> the md_sim executable
+   │   ├── app/                main.cpp -> md_sim, tpcf_main.cpp -> md_tpcf
+   │   ├── benchmarks/         micro-benchmarks (ctest -L benchmark)
    │   └── tests/              unit tests and their example data
    ├── tools/                  Python visualization (render_frame.py), MSD test
    ├── examples/               scripts and parameter files for running md_sim
@@ -53,7 +54,23 @@ File                       Contents
 ``trajectory_writer``      writes each frame in every requested format
 ``gsd_file``               dependency-free writer for the GSD 2.0 binary
                            format
+``tpcf``                   two-point correlation function: minimum-image
+                           distances, bin edges, pair counts,
+                           :math:`\xi = DD/RR - 1` and the ``tpcf.txt``
+                           writer
+``xyz_reader``             reads XYZ trajectory frames (step, box,
+                           positions) back in, as written by
+                           ``trajectory_writer``
 ``app/main.cpp``           ``md_sim <parameter file>``
+``app/tpcf_main.cpp``      ``md_tpcf <run dir> [--rmax R] [--nbins N]``:
+                           :math:`\xi(r)` of every frame of ``traj.xyz``,
+                           written to ``tpcf.txt``
+``benchmarks/``            micro-benchmarks, averaged over 20 repetitions
+                           for :math:`N` from 100 to 3200: naive vs.
+                           cell-list WCA forces and cell-list rebuild
+                           (``forces_bench``); active forces, velocities,
+                           Euler--Maruyama update and a full step
+                           (``integrate_bench``)
 =========================  ===================================================
 
 ``docs/framework.puml`` is a PlantUML class diagram of how these pieces fit
@@ -87,6 +104,13 @@ File                                   Checks
 ``free_particle_msd_unit_test.cpp``    MSD and :math:`\langle\cos\Delta\theta\rangle`
                                        of free active particles against the
                                        exact results (two parameter sets)
+``tpcf_unit_test.cpp``                 minimum-image distances in a non-square
+                                       box, bin edges, pair counts (periodic
+                                       wrap, edge cases, pairs beyond
+                                       :math:`r_{\max}` dropped) and
+                                       :math:`\xi(r)` against an ideal gas
+                                       (:math:`\xi = 0`), hand-computed values
+                                       and empty bins (:math:`\xi = -1`)
 ``visualize_unit_test.py``             ``render_frame.py`` on the small
                                        trajectories in ``data/visualize/``
 ``tools/test_render_frame.py``         runs ``md_sim`` and checks the three
@@ -111,6 +135,23 @@ File                                Purpose
 ``examples/visualize_example.py``   the same from Python
 ``examples/render_mips.sh``         render the MIPS run (and the HOOMD run)
                                     with identical settings
+``examples/density_sweep.sbatch``   Slurm array job: the MIPS run at 11
+                                    densities, :math:`\rho` = 0.2--0.9
+``examples/scaling_params.txt``     parameter file for the scaling tests
+                                    (:math:`N = 40000`, 5000 steps, almost no
+                                    output)
+``examples/scaling_test.sh``        run the strong and weak scaling tests
+``examples/map_profile.sh``         Linaro MAP profile of the 36-thread strong
+                                    scaling run (``RelWithDebInfo`` build)
+``examples/mips_long.txt``          parameter file for the long MIPS run
+                                    (:math:`N = 40000`, to :math:`t = 200`)
+``examples/tpcf_run.sh``            the long MIPS run on 36 threads, then
+                                    :math:`\xi(r)` of every frame with
+                                    ``md_tpcf``
+``examples/tpcf.py``                Python :math:`\xi(r)` from a run's GSD
+                                    file; the reference ``md_tpcf`` was
+                                    checked against
+``tools/plot_scaling.py``           strong and weak scaling plots
 ``tools/render_frame.py``           render frames from ``.xyz``, ``.gsd`` or
                                     ``.lammpstrj`` files
 ``tools/free_particle_msd.py``      free-particle MSD test, md_sim vs HOOMD

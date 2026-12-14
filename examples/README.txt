@@ -83,3 +83,20 @@ Different on purpose (so compare late frames, and statistics, not particle by pa
               HOOMD : grid at rho = 0.3, all pointing +x; 10000 steps, then compressed
                       to rho = 0.55 over steps 10000-30000
       noise   different random number generators, so not the same trajectory
+
+# Two-point correlation function xi(r) (md_tpcf; needs xyz in output_formats)
+    ../build/MD_sims/app/md_tpcf runs/<name> [--rmax 6.0] [--nbins 30]   # -> runs/<name>/tpcf.txt
+    python3 tpcf.py runs/<name>                   # Python reference, from the GSD file, plus png/tpcf.png
+Long MIPS run (mips_long.txt: N = 40000, to t = 200) on 36 threads, then md_tpcf on it:
+    sbatch tpcf_run.sh                            # -> runs/mips_long/
+
+# Scaling and profiling (Great Lakes, one 36-core node; OpenMP threads)
+    sbatch scaling_test.sh                        # strong (N = 40000) and weak (2500 per thread) scaling,
+                                                  # 1-36 threads -> strong_speedup.txt, weak_speedup.txt
+    python3 ../tools/plot_scaling.py              # plots into scaling_runs_v2/
+    sbatch map_profile.sh                         # Linaro MAP profile of the 36-thread run -> map_p4/
+scaling_params.txt is the parameter file both use.
+
+# Density sweep: the MIPS run at rho = 0.2 ... 0.9 (11 Slurm array tasks; account sglotzer9)
+    mkdir -p ../production_runs/density_sweep
+    sbatch density_sweep.sbatch                   # or --array=1,6 for only some

@@ -24,7 +24,9 @@ From the repository root:
    cmake --build build -j
 
 This builds the ``MD_sims`` library, the ``md_sim`` executable
-(``build/MD_sims/app/md_sim``) and every unit test. Use ``Release`` for
+(``build/MD_sims/app/md_sim``), the ``md_tpcf`` executable
+(``build/MD_sims/app/md_tpcf``, see :doc:`examples`), every unit test and the
+micro-benchmarks. Use ``Release`` for
 production runs; leave out ``CMAKE_BUILD_TYPE`` for a debug-friendly build.
 
 To build only the simulation executable:
@@ -32,6 +34,22 @@ To build only the simulation executable:
 .. code-block:: bash
 
    cmake --build build --target md_sim -j
+
+OpenMP
+^^^^^^
+
+``md_sim`` is shared-memory parallel with OpenMP: the cell-list WCA force
+loop, the active forces and the Euler--Maruyama position update run on all
+threads. The angle update stays serial, since it draws from one random number
+generator. Set the thread count with ``OMP_NUM_THREADS``; the scaling scripts
+also pin threads to cores:
+
+.. code-block:: bash
+
+   export OMP_NUM_THREADS=36 OMP_PROC_BIND=close OMP_PLACES=cores
+   build/MD_sims/app/md_sim params.txt
+
+See :doc:`examples` for the scaling tests.
 
 Test
 ----
@@ -47,6 +65,18 @@ and the two free-particle MSD tests (``test_free_particle_msd`` and
 ``test_free_particle_msd_hoomd``); otherwise it prints a message and skips
 them. ``test_free_particle_msd_hoomd`` also needs HOOMD-blue (the conda
 environment) and is reported as skipped without it.
+
+``ctest`` also runs the micro-benchmarks in ``MD_sims/benchmarks/`` (label
+``benchmark``). They check nothing; they time the force loops (naive and cell
+list), the cell-list rebuild, the active forces, velocities, Euler--Maruyama
+update and a full step, averaged over 20 repetitions for :math:`N` from 100 to
+3200. Build in ``Release`` for meaningful numbers. Run only them, or skip
+them:
+
+.. code-block:: bash
+
+   ctest --test-dir build -L benchmark -V
+   ctest --test-dir build -LE benchmark --output-on-failure
 
 Run a single test with ``-R``:
 

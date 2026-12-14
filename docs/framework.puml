@@ -14,6 +14,10 @@ package "app/main.cpp" as app {
   class "main(argc, argv)" as main << (F,white) function >>
 }
 
+package "app/tpcf_main.cpp" as tpcf_app {
+  class "main(argc, argv)" as tpcf_main << (F,white) function >>
+}
+
 package "md (MD_sims/)" as md {
 
   class Simulation {
@@ -164,6 +168,25 @@ package "md (MD_sims/)" as md {
     + parse_format(name) : TrajFormat
     + parse_format_list(list) : vector<TrajFormat>
   }
+
+  class "tpcf.hpp" as tpcf << (F,white) functions >> {
+    + distance(box, x1, y1, x2, y2) : double
+    + dist_bins(r, nbins) : vector<double>
+    + pair_counts(pos, rbins, box) : vector<int>
+    + tpcf(counts, rbins, N, box) : vector<double>
+    + write_tpcf_header(out, rbins) : void
+    + write_tpcf_row(out, step, xi) : void
+  }
+
+  class XyzFrame <<struct>> {
+    + step : int
+    + box : Box
+    + pos : vector<vector<double>>
+  }
+
+  class "xyz_reader.hpp" as xyzreader << (F,white) functions >> {
+    + read_xyz_frame(in, frame) : bool
+  }
 }
 
 ' ownership
@@ -191,4 +214,9 @@ TrajectoryWriter ..> observables : per frame
 observables ..> Thermo
 SimParams ..> trajfmt
 TrajectoryWriter ..> trajfmt
+tpcf_main ..> xyzreader : every frame
+tpcf_main ..> tpcf : pair_counts(), tpcf()
+xyzreader ..> XyzFrame
+XyzFrame *-- Box
+tpcf ..> Box : min_vector_pbc()
 @enduml

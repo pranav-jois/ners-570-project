@@ -79,16 +79,30 @@ where $\zeta_i^{n}$ is drawn independently from a standard normal distribution a
 The resulting particle distribution can be analyzed using clustering techniques such as the **two-point correlation function**, which measures the excess probability of finding two points separated by a given distance:
 
 $$
-\xi(\mathbf{r}) = \frac{1}{V} \int \mathrm{d}^3x \, \delta(\mathbf{x})\, \delta(\mathbf{x} + \mathbf{r}),
+\xi(\mathbf{r}) = \frac{1}{A} \int \mathrm{d}^2x \, \delta(\mathbf{x})\, \delta(\mathbf{x} + \mathbf{r}),
 $$
 
-where $\delta(\mathbf{x})$ is a unitless measure of overdensity.
+where $\delta(\mathbf{x})$ is a unitless measure of overdensity and $A = L_x L_y$ is the box area. In practice it is estimated from pair counts in shells $[r_1, r_2)$:
+
+$$
+\xi(r) = \frac{DD(r)}{RR(r)} - 1, \qquad RR(r) = \frac{N(N-1)\,\pi\,(r_2^2 - r_1^2)}{L_x L_y},
+$$
+
+where $DD$ is the number of ordered particle pairs whose minimum-image separation falls in the shell and $RR$ is the number expected for an ideal gas. In a periodic box $RR$ is exact, so no random catalogue is needed, and $\xi(r) = g(r) - 1$.
+
+`md_tpcf` computes $\xi(r)$ for every frame of a finished run:
+
+```
+build/MD_sims/app/md_tpcf <run dir> [--rmax R] [--nbins N]    # defaults: R = 6.0, N = 30
+```
+
+It reads `<run dir>/xyz/traj.xyz` (so the run needs `xyz` in `output_formats`) and writes `<run dir>/tpcf.txt`: a header line with the bin centres, then one line per frame, `step xi(r_1) ... xi(r_n)`. `examples/tpcf.py` is the Python reference it was checked against (same output, from the GSD file, plus a plot). `examples/tpcf_run.sh` submits the long MIPS run (`examples/mips_long.txt`, $N = 40000$ to $t = 200$) on 36 threads and then runs `md_tpcf` on it.
 
 ---
 
 ## Parallelization
 
-With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is to be handled with **MPI**. The current code is serial (cell-list forces, no MPI or OpenMP yet).
+With $N$ particles and $k$ cells, the naive serial implementation scales as $O(N^2/k)$. This approach lends itself well to parallelization: the domain decomposition maps naturally onto distributed processes, and communication between nodes is to be handled with **MPI**. The current code is shared-memory parallel: the cell-list WCA force loop, the active forces and the Euler–Maruyama position update are parallelized with **OpenMP** (the angle update stays serial, since it draws from one random number generator) (set the thread count with `OMP_NUM_THREADS`). `examples/scaling_test.sh` runs the strong and weak scaling tests (`examples/scaling_params.txt`, $N = 40000$), `tools/plot_scaling.py` plots them, and `examples/map_profile.sh` profiles the 36-thread run with Linaro MAP. No MPI yet.
 
 ---
 
@@ -101,6 +115,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
+
+`ctest` also runs the micro-benchmarks in `MD_sims/benchmarks/` (labelled `benchmark`), which time the force loops (naive and cell list), the cell-list rebuild, the active forces, velocities, Euler–Maruyama update and a full step, averaged over 20 repetitions for $N$ from 100 to 3200. Run only them with `ctest --test-dir build -L benchmark -V`, or skip them with `-LE benchmark`.
 
 Besides the unit tests of each component, the **free-particle MSD test** checks the dynamics against an exact result: non-interacting active particles swim at $v_0 = F_a/\gamma$ while their direction diffuses with $D_r$, so $\mathrm{MSD}(t) = \frac{2v_0^2}{D_r^2}\left(D_r t - 1 + e^{-D_r t}\right)$. `test_free_particle_msd_unit_test` checks this (and $\langle\cos\Delta\theta\rangle = e^{-D_r t}$) with md_sim's integrator, `test_free_particle_msd` from md_sim's GSD output, and `test_free_particle_msd_hoomd` runs `hoomd/free_particle.py` with the same parameters and compares HOOMD-blue with the exact MSD and with md_sim (skipped if HOOMD-blue is not installed). To see the numbers and a plot of both codes, in the conda environment:
 
@@ -172,7 +188,7 @@ $D_r$ stays at 0.1 rather than 1 because it sets the persistence length $F_a/(\g
 
 ## Code layout
 
-The C++ library is in `MD_sims/` (headers in `include/`, sources in `src/`, `app/main.cpp` for the `md_sim` executable, unit tests in `tests/`), the visualization in `tools/`, run scripts and parameter files in `examples/`, the HOOMD-blue reference in `hoomd/` and the Sphinx docs in `docs/`. `docs/framework.puml` is a PlantUML class diagram of the C++ code (`docs/scripts/render_framework.sh` renders it to `docs/_static/images/framework.svg`). CI (`.github/workflows/`): `ci.yml` builds, runs `ctest`, runs, checks and renders the quick example; `style.yml` runs the pre-commit hooks; `docs.yml` builds the docs and publishes them to GitHub Pages.
+The C++ library is in `MD_sims/` (headers in `include/`, sources in `src/`, `app/main.cpp` for the `md_sim` executable, `app/tpcf_main.cpp` for `md_tpcf`, unit tests in `tests/`, micro-benchmarks in `benchmarks/`), the visualization in `tools/`, run scripts and parameter files in `examples/`, the HOOMD-blue reference in `hoomd/` and the Sphinx docs in `docs/`. `docs/framework.puml` is a PlantUML class diagram of the C++ code (`docs/scripts/render_framework.sh` renders it to `docs/_static/images/framework.svg`). CI (`.github/workflows/`): `ci.yml` builds, runs `ctest`, runs, checks and renders the quick example; `style.yml` runs the pre-commit hooks; `docs.yml` builds the docs and publishes them to GitHub Pages.
 
 ---
 
@@ -230,4 +246,4 @@ tools/render_frame.py run/gsd/traj.gsd --list                            # what 
 ---
 ## AI acknowlegement
 
-AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. In the final edits Claude also set both runs to the same length and output frequency, extended `render_mips.sh` to draw the same figures from both runs, updated `docs/framework.puml` to match the headers, added the docs workflow and brought this README up to date. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.
+AI was used in a limited, supporting role in this project. The scientific design and core implementation were done by the team members. That covers the active-matter model, the WCA force and Euler–Maruyama integrator, the cell-list neighbor search, the MPI/OpenMP parallelization plan, the CMake/CTest build system and the structural analysis. The main documented use of AI was Anthropic's Claude, which helped expand the options in the visualization tooling (`tools/render_frame.py`). That script turns simulation output into PNG frames. With Claude's help it gained support for all three trajectory formats (XYZ, GSD and LAMMPS dump), shading particles by any per-particle quantity (speed, WCA energy, virial and so on), arrow overlays for vector quantities (orientation, active force, total force), batch rendering of frames for movies, and a `--list` option that shows what a file contains. This contribution is credited in `examples/README.txt`. The team reviewed the generated visualization code, and it is covered by the project's unit test (`tools/test_render_frame.py`). Claude also fixed a bug in `render_frame.py` that a unit test caught: a quantity that is constant up to round-off, such as $|\mathbf{F}_a|$ on macOS, was drawn in more than one shade. It also helped set up the MIPS validation run. It checked the HOOMD script against `md_sim` and drafted `examples/mips_rho055_fa2.txt`, `examples/render_mips.sh` and the MIPS sections of this README and `examples/README.txt`. The team chose the comparison case and its physical parameters. In the final edits Claude also set both runs to the same length and output frequency, extended `render_mips.sh` to draw the same figures from both runs, updated `docs/framework.puml` to match the headers, added the docs workflow and brought this README up to date. Later, Claude switched `examples/tpcf_run.sh` from the Python `tpcf.py` to `md_tpcf` and updated this README and the docs for the two-point correlation function, OpenMP, micro-benchmark and scaling work. AI was not used to produce the simulation physics or the parallel algorithms, and the validation results come from the team's own simulation code.

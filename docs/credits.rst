@@ -21,6 +21,9 @@ was drawn in more than one shade), helped set up the MIPS validation run
 (checking the HOOMD script against ``md_sim`` and drafting
 ``examples/mips_rho055_fa2.txt``, ``examples/render_mips.sh`` and the MIPS
 documentation), and helped write this documentation from the project README.
+Later it switched ``examples/tpcf_run.sh`` from the Python ``tpcf.py`` to
+``md_tpcf`` and updated the documentation for the two-point correlation
+function, OpenMP, micro-benchmark and scaling work.
 The team reviewed the generated code, which is covered by the unit tests, and
 chose the comparison case and its physical parameters. AI was not used to
 produce the simulation physics or the parallel algorithms, and the validation
