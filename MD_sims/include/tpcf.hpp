@@ -22,11 +22,6 @@
                              const std::vector<double> &rbins,
                              size_t N, const Box &box);
 
-    // tpcf.txt, the format examples/tpcf.py writes: a header line with the
-    // bin centres, then one line per frame, "step xi(r_1) ... xi(r_n)".
-    //   # step  xi at r = 1.2000 1.5000 ...
-    //   0 0.123456 -0.250000 ...
-    // Write the header once, then one row per frame.
     void write_tpcf_header(std::ostream &out, const std::vector<double> &rbins);
 
     void write_tpcf_row(std::ostream &out, int step,
