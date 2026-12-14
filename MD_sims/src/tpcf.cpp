@@ -1,6 +1,7 @@
 #include <vector>
 #include <cmath>
 #include <iostream>
+#include <numbers>
 
 #include "tpcf.hpp"
 
@@ -31,7 +32,7 @@ namespace md {
         return rbins;
     }
 
-    std::vector<int> tpcf_naive(const std::vector<std::vector<double>> &pos,
+    std::vector<int> pair_counts(const std::vector<std::vector<double>> &pos,
                                 const std::vector<double> &rbins, const Box &box)
     {
         int len = rbins.size() - 1;
@@ -58,5 +59,32 @@ namespace md {
             }
         }
         return counts;
+    }
+
+    std::vector<double> tpcf(const std::vector<int> &counts,
+                             const std::vector<double> &rbins,
+                             size_t N, const Box &box)
+    {
+        size_t len = counts.size();
+        std::vector<double> xi(len);
+
+        double area = box.area();
+        double n_pairs = static_cast<double>(N) * (static_cast<double>(N) - 1.0);
+
+        for (size_t k = 0; k < len; k++)
+        {
+            double r1 = rbins[k];
+            double r2 = rbins[k + 1];
+            double shell = std::numbers::pi * (r2 * r2 - r1 * r1);
+
+            // expected ordered pairs in the shell for an ideal gas
+            double rr = n_pairs * shell / area;
+
+            // counts holds each pair once, rr counts both orderings
+            double dd = 2.0 * counts[k];
+
+            xi[k] = dd / rr - 1.0;
+        }
+        return xi;
     }
 }

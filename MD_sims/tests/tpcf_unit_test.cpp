@@ -2,6 +2,7 @@
 // Returns non-zero on failure so CTest reports it.
 #include <cmath>
 #include <iostream>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -127,11 +128,11 @@ static void test_dist_bins() {
     check_near(edges[3], 5.0, "dist_bins: last edge is rmax");
 }
 
-static std::vector<int> tpcf(const std::vector<std::vector<double>>& pos,
+static std::vector<int> counts_of(const std::vector<std::vector<double>>& pos,
                              double rmax, size_t nbins) {
     const md::Box box(Lx, Ly);
     const std::vector<double> rbins = md::dist_bins(rmax, nbins);
-    return md::tpcf_naive(pos, rbins, box);
+    return md::pair_counts(pos, rbins, box);
 }
 
 static void test_tpcf_one_count_per_bin() {
@@ -139,7 +140,7 @@ static void test_tpcf_one_count_per_bin() {
         {-2.7, -1.8, 0.9, 2.7},
         {0.0, 0.0, 0.0, 0.0},
     };
-    const std::vector<int> counts = tpcf(pos, 6.0, 6);
+    const std::vector<int> counts = counts_of(pos, 6.0, 6);
     check_counts(counts, {1, 1, 1, 1, 1, 1},
                  "tpcf: pairs evenly spread over bins");
 }
@@ -151,7 +152,7 @@ static void test_tpcf_all_pairs_in_one_bin() {
         x[k] = 0.05 * k;
     }
     const std::vector<std::vector<double>> pos = {x, y};
-    const std::vector<int> counts = tpcf(pos, 5.0, 5);
+    const std::vector<int> counts = counts_of(pos, 5.0, 5);
     check_counts(counts, {45, 0, 0, 0, 0}, "tpcf: tight cluster");
 }
 
@@ -164,7 +165,7 @@ static void test_tpcf_drops_pairs_beyond_rmax() {
     x[9] = -5.0;
     y[9] = 4.0;
     const std::vector<std::vector<double>> pos = {x, y};
-    const std::vector<int> counts = tpcf(pos, 5.0, 5);
+    const std::vector<int> counts = counts_of(pos, 5.0, 5);
     check_counts(counts, {36, 0, 0, 0, 0},
                  "tpcf: pairs beyond rmax are dropped");
 }
@@ -173,13 +174,13 @@ static void test_tpcf_bin_edges() {
     // bins [0, 1), [1, 2), [2, 3)
     // a pair exactly on an inner edge goes in the upper bin
     const std::vector<std::vector<double>> on_edge = {{0.0, 1.0}, {0.0, 0.0}};
-    const std::vector<int> edge_counts = tpcf(on_edge, 3.0, 3);
+    const std::vector<int> edge_counts = counts_of(on_edge, 3.0, 3);
     check_counts(edge_counts, {0, 1, 0},
                  "tpcf: distance exactly 1 is in bin [1, 2)");
 
     // a pair exactly at rmax is outside the last bin, so it is dropped
     const std::vector<std::vector<double>> at_rmax = {{-1.5, 1.5}, {0.0, 0.0}};
-    const std::vector<int> rmax_counts = tpcf(at_rmax, 3.0, 3);
+    const std::vector<int> rmax_counts = counts_of(at_rmax, 3.0, 3);
     check_counts(rmax_counts, {0, 0, 0},
                  "tpcf: distance exactly rmax is dropped");
 }
@@ -189,7 +190,7 @@ static void test_tpcf_periodic_wrap() {
     // beyond rmax and would be dropped. Through the boundary they are 1.5
     // apart: bin [1, 2).
     const std::vector<std::vector<double>> pos = {{5.5, -5.0}, {2.0, 2.0}};
-    const std::vector<int> counts = tpcf(pos, 3.0, 3);
+    const std::vector<int> counts = counts_of(pos, 3.0, 3);
     check_counts(counts, {0, 1, 0}, "tpcf: pair across the boundary");
 }
 
@@ -198,7 +199,7 @@ static void test_tpcf_ten_particles() {
         {0.0, -6.0, 0.0, 5.5, -5.5, -2.0, 1.0, 3.0, -4.0, 2.0},  // x
         {0.0, 0.0, -5.0, 2.0, 2.0, -2.0, 2.0, -3.0, 4.0, 3.5},   // y
     };
-    const std::vector<int> counts = tpcf(pos, 8.0, 4);
+    const std::vector<int> counts = counts_of(pos, 8.0, 4);
 
     const size_t n_counts = counts.size();
     check(n_counts == 4, "tpcf: 4 bins give 4 counts, got " +
@@ -208,6 +209,90 @@ static void test_tpcf_ten_particles() {
     for (int c : counts) total += c;
     check(total == 45, "tpcf: all 45 pairs are counted once, got " +
                            std::to_string(total) + " in " + str(counts));
+}
+
+// Box of area 20 pi, so the pi in the shell area cancels and the expected
+// pair counts below are rational.
+static void test_ideal_gas() {
+    const double pi = std::numbers::pi;
+    const md::Box box(4.0 * pi, 5.0);
+    const std::vector<double> rbins = {0.0, 1.0, 2.0, 3.0};
+
+    // N = 16: ordered pairs in the shell [k, k+1) are
+    //   N (N - 1) pi (2k + 1) / (20 pi) = 12 (2k + 1)
+    // so the unordered counts are 6, 18, 30 and xi is 0 everywhere.
+    const std::vector<int> counts = {6, 18, 30};
+    const std::vector<double> xi = md::tpcf(counts, rbins, 16, box);
+
+    const size_t n_xi = xi.size();
+    check(n_xi == 3, "tpcf: 3 bins give 3 values, got " +
+                         std::to_string(n_xi));
+    if (n_xi != 3) return;
+
+    check_near(xi[0], 0.0, "tpcf: ideal gas, bin 0");
+    check_near(xi[1], 0.0, "tpcf: ideal gas, bin 1");
+    check_near(xi[2], 0.0, "tpcf: ideal gas, bin 2");
+}
+
+static void test_hand_computed() {
+    const double pi = std::numbers::pi;
+    const md::Box box(Lx, Ly);  // area 120
+    const std::vector<double> rbins = {0.0, 2.0, 4.0};
+
+    // N = 4: N (N - 1) = 12.
+    //   bin [0, 2): RR = 12 * 4 pi / 120 = 0.4 pi
+    //   bin [2, 4): RR = 12 * 12 pi / 120 = 1.2 pi
+    // counts 3 and 1 are 6 and 2 ordered pairs.
+    const std::vector<int> counts = {3, 1};
+    const std::vector<double> xi = md::tpcf(counts, rbins, 4, box);
+
+    const size_t n_xi = xi.size();
+    check(n_xi == 2, "tpcf: 2 bins give 2 values, got " +
+                         std::to_string(n_xi));
+    if (n_xi != 2) return;
+
+    check_near(xi[0], 6.0 / (0.4 * pi) - 1.0, "tpcf: bin [0, 2)");
+    check_near(xi[1], 2.0 / (1.2 * pi) - 1.0, "tpcf: bin [2, 4)");
+}
+
+static void test_empty_bin() {
+    const md::Box box(Lx, Ly);
+    const std::vector<double> rbins = {0.0, 2.0, 4.0};
+
+    // no pairs at all in a bin means DD = 0, so xi is exactly -1
+    const std::vector<int> counts = {0, 2};
+    const std::vector<double> xi = md::tpcf(counts, rbins, 4, box);
+
+    const size_t n_xi = xi.size();
+    check(n_xi == 2, "tpcf: 2 bins give 2 values, got " +
+                         std::to_string(n_xi));
+    if (n_xi != 2) return;
+
+    const bool is_minus_one = (xi[0] == -1.0);
+    check(is_minus_one, "tpcf: empty bin is exactly -1, got " +
+                            std::to_string(xi[0]));
+}
+
+static void test_tpcf_end_to_end() {
+    const double pi = std::numbers::pi;
+    const md::Box box(Lx, Ly);  // area 120
+    const std::vector<double> rbins = {0.0, 1.0, 2.0, 3.0};
+
+    // two particles 1 apart: one pair in bin [1, 2), none elsewhere.
+    // N (N - 1) = 2, so RR in [1, 2) is 2 * 3 pi / 120 = pi / 20
+    // and the one pair is 2 ordered pairs.
+    const std::vector<std::vector<double>> pos = {{0.0, 1.0}, {0.0, 0.0}};
+    const std::vector<int> counts = md::pair_counts(pos, rbins, box);
+    const std::vector<double> xi = md::tpcf(counts, rbins, 2, box);
+
+    const size_t n_xi = xi.size();
+    check(n_xi == 3, "tpcf: 3 bins give 3 values, got " +
+                         std::to_string(n_xi));
+    if (n_xi != 3) return;
+
+    check_near(xi[0], -1.0, "tpcf: empty bin [0, 1)");
+    check_near(xi[1], 2.0 / (pi / 20.0) - 1.0, "tpcf: bin [1, 2)");
+    check_near(xi[2], -1.0, "tpcf: empty bin [2, 3)");
 }
 
 int main() {
@@ -221,6 +306,10 @@ int main() {
     test_tpcf_bin_edges();
     test_tpcf_periodic_wrap();
     test_tpcf_ten_particles();
+    test_ideal_gas();
+    test_hand_computed();
+    test_empty_bin();
+    test_tpcf_end_to_end();
 
     if (failures == 0) std::cout << "All tpcf tests passed.\n";
     return failures == 0 ? 0 : 1;
