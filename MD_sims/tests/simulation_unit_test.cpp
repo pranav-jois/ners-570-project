@@ -69,13 +69,16 @@ static void cleanup(const std::string& output_dir) {
 
 static void test_setup() {
     const std::string path = "sim_test_setup";
-    const md::Simulation sim(small_params(path));
-    check(std::abs(sim.get_box().Lx - 20.0) < 1e-12 &&
-              std::abs(sim.get_box().Ly - 20.0) < 1e-12,
-          "setup: box is square with side sqrt(N / rho)");
-    check(std::abs(sim.get_particles().N / sim.get_box().area() - 0.25) < 1e-12,
-          "setup: N / area equals rho");
-    cleanup(path);
+    {
+        const md::Simulation sim(small_params(path));
+        check(std::abs(sim.get_box().Lx - 20.0) < 1e-12 &&
+                  std::abs(sim.get_box().Ly - 20.0) < 1e-12,
+              "setup: box is square with side sqrt(N / rho)");
+        check(std::abs(sim.get_particles().N / sim.get_box().area() - 0.25) <
+                  1e-12,
+              "setup: N / area equals rho");
+    }
+    cleanup(path);   // after sim (and its open trajectory files) is gone
 }
 
 // Frame 0 is the starting configuration; after that a frame is written
@@ -88,27 +91,29 @@ static void check_frames(int num_timesteps, int output_freq,
     p.num_timesteps = num_timesteps;
     p.output_freq = output_freq;
 
-    md::Simulation sim(p);
-    const int n_before = sim.get_particles().N;
-    sim.run();
+    {
+        md::Simulation sim(p);
+        const int n_before = sim.get_particles().N;
+        sim.run();
 
-    std::vector<int> steps, atoms;
-    read_frame_headers(path, steps, atoms);
-    const std::string label = "frames (" + std::to_string(num_timesteps) +
-                              " steps, every " + std::to_string(output_freq) +
-                              "): ";
+        std::vector<int> steps, atoms;
+        read_frame_headers(path, steps, atoms);
+        const std::string label = "frames (" + std::to_string(num_timesteps) +
+                                  " steps, every " +
+                                  std::to_string(output_freq) + "): ";
 
-    check(steps == expected, label + "expected " + list(expected) +
-                                 "got " + list(steps));
-    check(sim.get_particles().N == n_before,
-          label + "particle count unchanged by run()");
+        check(steps == expected, label + "expected " + list(expected) +
+                                     "got " + list(steps));
+        check(sim.get_particles().N == n_before,
+              label + "particle count unchanged by run()");
 
-    bool counts_match = true;
-    for (int n : atoms) {
-        counts_match = counts_match && n == n_before;
+        bool counts_match = true;
+        for (int n : atoms) {
+            counts_match = counts_match && n == n_before;
+        }
+        check(counts_match, label + "every frame has the same number of atoms");
     }
-    check(counts_match, label + "every frame has the same number of atoms");
-    cleanup(dir);
+    cleanup(dir);   // after sim (and its open trajectory files) is gone
 }
 
 static void test_output_timing() {

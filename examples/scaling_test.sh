@@ -1,12 +1,12 @@
 #!/bin/bash
 #SBATCH --job-name=md_scaling
-#SBATCH --account=YOUR_ACCOUNT
+#SBATCH --account=ners570f26_class
 #SBATCH --partition=standard
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=36
 #SBATCH --mem=8g
-#SBATCH --time=04:00:00
+#SBATCH --time=01:00:00
 #SBATCH --output=scaling_test_%j.log
 
 # run from examples/:   sbatch scaling_test.sh
@@ -24,13 +24,13 @@ nper=2500    # particles per thread for weak scaling
 export OMP_PROC_BIND=close
 export OMP_PLACES=cores
 
-mkdir -p scaling_runs_v2
-cp scaling_params.txt scaling_runs_v2/
-cd scaling_runs_v2
+mkdir -p scaling_runs_v3
+cp scaling_params.txt scaling_runs_v3/
+cd scaling_runs_v3
 
 echo "Strong scaling test starting"
 echo "------------------------Strong scaling" > strong_results.txt
-for r in 1
+for r in 1 2 3
 do
     echo "************ Run=${r}" >> strong_results.txt
     for nt in $nthreads
@@ -42,7 +42,7 @@ done
 
 echo "Weak scaling test starting"
 echo "------------------------Weak scaling" > weak_results.txt
-for r in 1
+for r in 1 2 3
 do
     echo "************ Run=${r}" >> weak_results.txt
     for nt in $nthreads

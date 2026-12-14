@@ -394,23 +394,29 @@ static void test_many_frames() {
 static void test_flush() {
     const std::string dir = fresh_dir("writer_test_flush");
     const md::ParticleData p = three_particles();
-    md::TrajectoryWriter w(options(dir));
-    for (TrajFormat f : {TrajFormat::xyz, TrajFormat::gsd, TrajFormat::lammps}) {
-        w.write(p, md::Box(70, 20), 0, f);
-    }
+    {
+        md::TrajectoryWriter w(options(dir));
+        for (TrajFormat f :
+             {TrajFormat::xyz, TrajFormat::gsd, TrajFormat::lammps}) {
+            w.write(p, md::Box(70, 20), 0, f);
+        }
 
-    bool ok = false;
-    check(texttest::read_lammps(w.path(TrajFormat::lammps), ok).size() == 1 &&
-              ok,
-          "flush: lammps frame complete while the writer is open");
-    check(texttest::read_xyz(w.path(TrajFormat::xyz), ok).size() == 1 && ok,
-          "flush: xyz frame complete while the writer is open");
-    try {
-        check(gsdtest::GsdReader(w.path(TrajFormat::gsd)).nframes() == 1,
-              "flush: gsd frame readable while the writer is open");
-    } catch (const std::exception& e) {
-        check(false, std::string("flush: gsd: ") + e.what());
+        bool ok = false;
+        check(texttest::read_lammps(w.path(TrajFormat::lammps), ok).size() ==
+                      1 &&
+                  ok,
+              "flush: lammps frame complete while the writer is open");
+        check(texttest::read_xyz(w.path(TrajFormat::xyz), ok).size() == 1 && ok,
+              "flush: xyz frame complete while the writer is open");
+        try {
+            check(gsdtest::GsdReader(w.path(TrajFormat::gsd)).nframes() == 1,
+                  "flush: gsd frame readable while the writer is open");
+        } catch (const std::exception& e) {
+            check(false, std::string("flush: gsd: ") + e.what());
+        }
     }
+    // writer closed above: on NFS, removing a file that is still open leaves
+    // a .nfsXXXX file behind and remove_all fails with "resource busy"
     fs::remove_all(dir);
 }
 

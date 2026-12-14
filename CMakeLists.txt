@@ -12,17 +12,26 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CTest)
 enable_testing()
 
+# OpenMP threads for each test. Unset, OpenMP starts one thread per core (72 on
+# a Great Lakes login node, where you only get 2 CPUs) and the tests crawl.
+set(MD_TEST_THREADS 2 CACHE STRING "OMP_NUM_THREADS used when running tests")
+
 string(APPEND CMAKE_CXX_FLAGS " -Wall -Wextra")
 
 # To build with coverage testing run the following from root:
-# cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=True
+# cmake -S . -B build_cov -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=True
 
-# all users: gcov must come from the same toolchain as the compiler
+# lcov (>= 2.2) and genhtml come from the ners_project conda env (see environment.yml)
+# all users: gcov must come from the same toolchain as the compiler; by default it is
+# looked up next to the compiler, override with e.g. -DGCOV_TOOL=gcov-16
 # macOS users: lcov requires .gcno and .gcda files, not readable/written by Apple's gcov (binary is somewhere like /usr/bin/gcov)
-# macOS users: tell lcov to use Homebrew gcc by passing e.g -DGCOV_TOOL=gcov-16
 
 if(ENABLE_COVERAGE)
-    set(GCOV_TOOL gcov CACHE STRING "gcov matching the compiler")
+    # find the gcov that sits next to the compiler
+    get_filename_component(COMPILER_DIR ${CMAKE_CXX_COMPILER} DIRECTORY)
+    string(REGEX MATCH "^[0-9]+" COMPILER_MAJOR ${CMAKE_CXX_COMPILER_VERSION})
+    find_program(GCOV_TOOL NAMES gcov-${COMPILER_MAJOR} gcov HINTS ${COMPILER_DIR} NO_DEFAULT_PATH REQUIRED)
+    message(STATUS "Coverage: using gcov ${GCOV_TOOL}")
     # set compiler flags
     string(APPEND CMAKE_CXX_FLAGS " -O0 -coverage -fprofile-update=atomic -fcondition-coverage")
 
@@ -34,8 +43,8 @@ if(ENABLE_COVERAGE)
     add_custom_target(coverage
         # first clean up old .gcda files
         COMMAND ${LCOV} --directory . --zerocounters
-        # run the tests so test executables exist
-        COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR} --output-on-failure
+        # run the tests so test executables exist (benchmarks skipped: slow at -O0, no extra coverage)
+        COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR} --output-on-failure -LE benchmark
         # gather data
         COMMAND ${LCOV} --directory . --capture --output-file coverage.info --branch-coverage --mcdc-coverage --gcov-tool ${GCOV_TOOL}
         # extract only what we want from coverage.info

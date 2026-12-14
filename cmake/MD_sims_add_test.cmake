@@ -7,5 +7,7 @@ macro(MD_sims_add_test FILENAME)
   add_executable(${TESTNAME} ${FILENAME})
   target_link_libraries(${TESTNAME} PRIVATE MD_sims)
   add_test(NAME ${TESTNAME} COMMAND ${TESTNAME})
+  set_tests_properties(${TESTNAME} PROPERTIES
+                       ENVIRONMENT OMP_NUM_THREADS=${MD_TEST_THREADS})
   set_property(GLOBAL APPEND PROPERTY MD_TEST_TARGETS ${TESTNAME})
 endmacro()

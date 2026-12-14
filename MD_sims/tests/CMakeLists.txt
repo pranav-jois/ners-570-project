@@ -48,6 +48,9 @@ if(Python3_FOUND)
                      $<TARGET_FILE:md_sim> --hoomd)
     set_tests_properties(test_free_particle_msd_hoomd
                          PROPERTIES SKIP_RETURN_CODE 77)
+    set_tests_properties(test_render_frame test_visualize_unit_test
+                         test_free_particle_msd test_free_particle_msd_hoomd
+                         PROPERTIES ENVIRONMENT OMP_NUM_THREADS=${MD_TEST_THREADS})
   else()
     message(STATUS "numpy/matplotlib not found: skipping test_render_frame, "
                    "test_visualize_unit_test and the free-particle MSD tests")
