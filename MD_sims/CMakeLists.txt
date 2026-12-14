@@ -7,3 +7,6 @@ add_subdirectory(app)
 
 message(STATUS "Processing MD_sims unit tests...")
 add_subdirectory(tests)
+
+message(STATUS "Processing MD_sims micro-benchmarks...")
+add_subdirectory(benchmarks)
