@@ -25,14 +25,13 @@ from scipy.spatial import cKDTree  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from render_frame import Trajectory  # noqa: E402
 
-RMIN = 1.0
 RMAX = 6.0
-NBINS = 19
+NBINS = 30
 
 run = Path(sys.argv[1])
 traj = Trajectory(run / "gsd" / "traj.gsd")
 
-rbins = np.logspace(np.log10(RMIN), np.log10(RMAX), NBINS + 1)
+rbins = np.linspace(0.0, RMAX, NBINS + 1)
 rbin_centers = 0.5 * (rbins[1:] + rbins[:-1])
 
 steps = []

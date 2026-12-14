@@ -1,5 +1,6 @@
 #include <vector>
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <numbers>
 
@@ -86,5 +87,42 @@ namespace md {
             xi[k] = dd / rr - 1.0;
         }
         return xi;
+    }
+
+    void write_tpcf_header(std::ostream &out, const std::vector<double> &rbins)
+    {
+        std::ios_base::fmtflags old_flags = out.flags();
+        std::streamsize old_precision = out.precision();
+        out << std::fixed << std::setprecision(4);
+
+        out << "# step  xi at r =";
+        size_t len = rbins.size() - 1;
+        for (size_t k = 0; k < len; k++)
+        {
+            double centre = 0.5 * (rbins[k] + rbins[k + 1]);
+            out << ' ' << centre;
+        }
+        out << '\n';
+
+        out.flags(old_flags);
+        out.precision(old_precision);
+    }
+
+    void write_tpcf_row(std::ostream &out, int step,
+                        const std::vector<double> &xi)
+    {
+        std::ios_base::fmtflags old_flags = out.flags();
+        std::streamsize old_precision = out.precision();
+        out << std::fixed << std::setprecision(6);
+
+        out << step;
+        for (size_t k = 0; k < xi.size(); k++)
+        {
+            out << ' ' << xi[k];
+        }
+        out << '\n';
+
+        out.flags(old_flags);
+        out.precision(old_precision);
     }
 }
