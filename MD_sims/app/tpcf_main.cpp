@@ -1,7 +1,7 @@
 // Two-point correlation function xi(r) of every frame of an md_sim run.
-// Usage: md_tpcf <run dir> [--rmax R] [--nbins N]
+// Usage: md_tpcf <run dir> [--rmax R] [--nbins N] [--out NAME]
 //
-// Reads <run dir>/xyz/traj.xyz and writes <run dir>/tpcf.txt, one line per
+// Reads <run dir>/xyz/traj.xyz and writes <run dir>/tpcf.txt (or NAME), one line per
 // frame: step xi(r_1) ... xi(r_n). The bins are N equal bins over [0, R].
 
 #include <algorithm>
@@ -18,8 +18,9 @@
 #include "xyz_reader.hpp"
 
 static void usage(const char *prog) {
-    std::cerr << "usage: " << prog << " <run dir> [--rmax R] [--nbins N]\n"
-              << "  defaults: --rmax 6.0 --nbins 30\n";
+    std::cerr << "usage: " << prog
+              << " <run dir> [--rmax R] [--nbins N] [--out NAME]\n"
+              << "  defaults: --rmax 6.0 --nbins 30 --out tpcf.txt\n";
 }
 
 int main(int argc, char **argv) {
@@ -32,12 +33,16 @@ int main(int argc, char **argv) {
         std::filesystem::path run = argv[1];
         double rmax = 6.0;
         size_t nbins = 30;
+        std::string out_name = "tpcf.txt";
 
         for (int i = 2; i < argc; i++) {
             std::string arg = argv[i];
             bool has_value = (i + 1 < argc);
             if (arg == "--rmax" && has_value) {
                 rmax = std::stod(argv[i + 1]);
+                i++;
+            } else if (arg == "--out" && has_value) {
+                out_name = argv[i + 1];
                 i++;
             } else if (arg == "--nbins" && has_value) {
                 nbins = std::stoul(argv[i + 1]);
@@ -52,7 +57,7 @@ int main(int argc, char **argv) {
         }
 
         std::filesystem::path xyz_path = run / "xyz" / "traj.xyz";
-        std::filesystem::path out_path = run / "tpcf.txt";
+        std::filesystem::path out_path = run / out_name;
 
         std::ifstream in(xyz_path);
         if (!in) {
@@ -89,7 +94,16 @@ int main(int argc, char **argv) {
             std::vector<double> xi = md::tpcf(counts, rbins, N, frame.box);
             md::write_tpcf_row(out, frame.step, xi);
 
-            std::cout << "step " << frame.step << ": xi(r_1) = " << xi[0] << "\n";
+            // progress line: the tallest peak and where it is
+            size_t peak = 0;
+            for (size_t k = 1; k < xi.size(); k++) {
+                if (xi[k] > xi[peak]) {
+                    peak = k;
+                }
+            }
+            double peak_r = 0.5 * (rbins[peak] + rbins[peak + 1]);
+            std::cout << "step " << frame.step << ": max xi = " << xi[peak]
+                      << " at r = " << peak_r << "\n";
             n_frames++;
         }
 
