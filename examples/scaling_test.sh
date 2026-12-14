@@ -24,9 +24,9 @@ nper=2500    # particles per thread for weak scaling
 export OMP_PROC_BIND=close
 export OMP_PLACES=cores
 
-mkdir -p scaling_runs
-cp scaling_params.txt scaling_runs/
-cd scaling_runs
+mkdir -p scaling_runs_v2
+cp scaling_params.txt scaling_runs_v2/
+cd scaling_runs_v2
 
 echo "Strong scaling test starting"
 echo "------------------------Strong scaling" > strong_results.txt

@@ -58,7 +58,7 @@ ax.set_ylabel("wall time (s)")
 ax.set_title("Strong scaling, N = 40000, 5000 steps (mean of 3 runs)")
 ax.legend(frameon=False)
 fig.tight_layout()
-fig.savefig("scaling_runs/strong_scaling.png", dpi=200)
+fig.savefig("scaling_runs_v2/strong_scaling.png", dpi=200)
 
 ## 2. weak scaling: time vs threads, colored by N (ideal is flat at T_1)
 fig, ax = plt.subplots(figsize=(6, 4.5))
@@ -74,7 +74,7 @@ ax.set_title("Weak scaling, 2500 particles/thread, 5000 steps (mean of 3 runs)",
              fontsize=11)
 ax.legend(frameon=False, loc="upper left")
 fig.tight_layout()
-fig.savefig("scaling_runs/weak_scaling.png", dpi=200)
+fig.savefig("scaling_runs_v2/weak_scaling.png", dpi=200)
 
 ## 3. parallel efficiency: strong and weak together
 fig, ax = plt.subplots(figsize=(6, 4.5))
@@ -91,4 +91,46 @@ ax.set_ylabel("parallel efficiency (%)")
 ax.set_title("Parallel efficiency (mean of 3 runs)")
 ax.legend(frameon=False, loc="lower left")
 fig.tight_layout()
-fig.savefig("scaling_runs/efficiency.png", dpi=200)
+fig.savefig("scaling_runs_v2/efficiency.png", dpi=200)
+
+## 4. strong scaling, weak scaling and efficiency side by side, as a 3-panel pdf
+fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17, 4.5))
+
+ax1.plot(s_threads, s_time[0] / s_threads, "--", color="gray", lw=1, label="ideal ($T_1/p$)")
+ax1.plot(s_threads, s_time, "-", color="lightgray", lw=1.5, zorder=1)
+ax1.errorbar(s_threads, s_time, yerr=[s_time - s_min, s_max - s_time], fmt="none",
+             ecolor="gray", capsize=3, zorder=2)
+sc = ax1.scatter(s_threads, s_time, c=s_speedup, cmap=cmap, s=60,
+                 edgecolors="white", linewidths=1, zorder=3)
+fig.colorbar(sc, ax=ax1, label="speedup $T_1/T_p$")
+thread_axis(ax1)
+ax1.set_yscale("log")
+ax1.set_ylabel("wall time (s)")
+ax1.set_title("(a) Strong scaling, N = 40000", fontsize=11)
+ax1.legend(frameon=False)
+
+ax2.axhline(w_time[0], ls="--", color="gray", lw=1, label="ideal ($T_1$)")
+ax2.plot(w_threads, w_time, "-", color="lightgray", lw=1.5, zorder=1)
+sc = ax2.scatter(w_threads, w_time, c=w_N, cmap=cmap, s=60,
+                 edgecolors="white", linewidths=1, zorder=3)
+fig.colorbar(sc, ax=ax2, label="number of particles N")
+thread_axis(ax2)
+ax2.set_ylim(0, None)
+ax2.set_ylabel("wall time (s)")
+ax2.set_title("(b) Weak scaling, 2500 particles/thread", fontsize=11)
+ax2.legend(frameon=False, loc="upper left")
+
+ax3.axhline(100, ls="--", color="gray", lw=1, label="ideal")
+ax3.plot(s_threads, s_eff, "-o", color="#1f5fa8", lw=2, ms=11, mfc="white", mew=2,
+         label="strong (N = 40000)")
+ax3.plot(w_threads, w_eff, "-s", color="#d9822b", lw=1.5, ms=5,
+         label="weak (2500 particles/thread)")
+thread_axis(ax3)
+ax3.set_ylim(0, 110)
+ax3.set_ylabel("parallel efficiency (%)")
+ax3.set_title("(c) Parallel efficiency", fontsize=11)
+ax3.legend(frameon=False, loc="lower left")
+
+fig.suptitle("5000 steps, mean of 3 runs", fontsize=11)
+fig.tight_layout()
+fig.savefig("scaling_runs_v2/scaling.pdf")
